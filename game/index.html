@@ -415,14 +415,14 @@ const DLG = {
     return ['Cuidado com a onça da mata do norte. Na água ela não te pega.', [['Até mais', null]]];
   },
   jac: () => {
-    const q = S.q.jac, mini = ['Minigame: Cheia e Vazante', () => open('capi-minigame-cheia-vazante.html', '_blank'), 1];
+    const q = S.q.jac, mini = ['Minigame: Cheia e Vazante', () => open('minigames/cheia-vazante.html', '_blank'), 1];
     if (q === 0) return ['Calma, não mordo capivaras... hoje. Perdi minha concha da sorte no fundo do lago a oeste. Mergulhe (segure C) e traga pra mim. E fuja do lado norte do lago: piranhas!', [['Aceitar', () => { S.q.jac = 1; toast('Missão: Fundo do lago'); }], mini, ['Sair', null, 1]]];
     if (q === 1 && countItem('concha')) return ['Minha concha! Em troca: vi um tufo de pelo de capivara no morro do leste, perto das pedras.', [['Valeu!', () => { removeItem('concha', 1); S.q.jac = 2; addXP(60); reveal(1, 18); }]]];
     if (q === 1) return ['A concha está no fundo do lago. Segure C para mergulhar e fique de olho no fôlego.', [['Tá bom', null], mini]];
     return ['A água sobe e desce, filhote. Na cheia, o campo vira rio.', [mini, ['Até mais', null, 1]]];
   },
   ari: () => {
-    const q = S.q.ari, mini = ['Minigame: Teia do Pantanal', () => open('capi-minigame-teia-pantanal.html', '_blank'), 1];
+    const q = S.q.ari, mini = ['Minigame: Teia do Pantanal', () => open('minigames/teia-pantanal.html', '_blank'), 1];
     if (q === 0) return ['Ei, ei! Minha família tá com fome. Traz 3 frutos? Eles caem embaixo das árvores. Em troca te conto um segredo.', [['Aceitar', () => { S.q.ari = 1; toast('Missão: Frutos da Ari'); }], mini, ['Sair', null, 1]]];
     if (q === 1 && countItem('fruto') >= 3) return ['Valeu! O segredo: tem capim mordido por capivara na margem oeste do lago. Vai lá!', [['Oba!', () => { removeItem('fruto', 3); S.q.ari = 2; addXP(60); reveal(2, 18); }]]];
     if (q === 1) return [`Frutos: ${countItem('fruto')}/3. Procura embaixo das árvores!`, [['Tá bom', null], mini]];

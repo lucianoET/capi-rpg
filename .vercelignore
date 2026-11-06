@@ -1,0 +1,6 @@
+# fotos de banco de imagens: só referência, sem licença para publicar
+reference/
+# ferramentas locais
+serve.py
+.claude/
+.playwright-mcp/

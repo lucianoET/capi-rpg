@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAPI — mapa da jornada</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#2a1d0e;font-family:Georgia,serif;color:#5a3416}
+  main{width:min(980px,calc((100vh - 170px) * 1.6),100% - 32px);margin:0 auto;padding:16px 0}
+  .perg{position:relative;background:#e8d9b0;border:4px solid rgba(138,99,53,.8);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 60px rgba(138,99,53,.25);aspect-ratio:16/10;overflow:hidden}
+  .perg::after{content:"";position:absolute;inset:10px;border:1.5px solid rgba(138,99,53,.35);border-radius:12px;pointer-events:none}
+  h1{position:absolute;top:3%;left:0;right:0;text-align:center;margin:0;font-size:clamp(18px,3vw,28px);letter-spacing:.08em}
+  .lema{position:absolute;top:9.5%;left:0;right:0;text-align:center;font-style:italic;color:#8a6335;font-size:clamp(12px,1.6vw,15px)}
+  svg{position:absolute;inset:0;width:100%;height:100%}
+  .no{position:absolute;transform:translate(-50%,-50%);width:clamp(46px,7vw,68px);height:clamp(46px,7vw,68px);border-radius:50%;border:3px solid rgba(90,52,22,.9);font:bold clamp(18px,2.6vw,26px) Georgia,serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;padding:0}
+  .no:hover,.no:focus-visible{transform:translate(-50%,-50%) scale(1.1);outline:none;box-shadow:0 0 0 4px rgba(255,210,122,.8)}
+  .no:active{transform:translate(-50%,-50%) scale(.96)}
+  .no.bloq{background:#b0a284 !important;color:#7a6a4d}
+  .no.feito::after{content:"✓";position:absolute;right:-6px;top:-6px;background:#4c8a2e;color:#fff;border-radius:50%;width:22px;height:22px;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #e8d9b0}
+  .no.atual{animation:pulso 1.6s ease-out infinite}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,210,122,.9)}100%{box-shadow:0 0 0 18px rgba(255,210,122,0)}}
+  .nome{position:absolute;transform:translateX(-50%);font-size:clamp(11px,1.5vw,14px);font-weight:bold;white-space:nowrap;text-align:center;pointer-events:none}
+  .nome small{display:block;font-weight:normal;color:#8a6335;font-size:.85em}
+  .capi{position:absolute;transform:translate(-50%,-100%);width:40px;height:28px;pointer-events:none;animation:pula 1.8s ease-in-out infinite;transition:left .6s,top .6s}
+  .capi i{position:absolute;background:#8a5a33;border-radius:6px}
+  @keyframes pula{50%{margin-top:-5px}}
+  #painel{margin:12px auto 0;width:min(460px,100%);box-sizing:border-box;background:rgba(58,35,14,.93);color:#fff6e0;border-radius:12px;padding:14px 18px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #painel h2{margin:0 0 2px;font-weight:normal;color:#ffd27a;font-size:20px}
+  #painel p{margin:4px 0 10px;font-size:14px;opacity:.9}
+  button.b{font-family:inherit;font-size:15px;background:#2e8ba8;color:#fff;border:0;border-radius:8px;padding:9px 18px;margin:0 4px;cursor:pointer;transition:background .15s}
+  button.b:hover{background:#3db3d8}button.b:active{transform:translateY(1px)}
+  button.b:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+  button.b.sec{background:#6b3f1a}button.b.sec:hover{background:#8a5426}
+  button.b:disabled{background:#6d6455;cursor:default;opacity:.7}
+  .voltar{display:block;text-align:center;margin-top:10px;color:#e8d9b0;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="perg" id="perg">
+    <h1>A JORNADA DA CAPI</h1>
+    <div class="lema">um Brasil inteiro entre ela e o seu bando</div>
+    <svg id="trilha" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="capi" id="capi" aria-hidden="true">
+      <i style="left:0;top:9px;width:30px;height:16px"></i><i style="left:23px;top:3px;width:15px;height:13px;border-radius:5px"></i>
+      <i style="left:4px;top:23px;width:5px;height:5px;background:#6e4523;border-radius:1px"></i><i style="left:19px;top:23px;width:5px;height:5px;background:#6e4523;border-radius:1px"></i>
+      <i style="left:31px;top:6px;width:3px;height:3px;background:#1d130b;border-radius:50%"></i>
+    </div>
+  </div>
+  <div id="painel" role="status" aria-live="polite"></div>
+  <a class="voltar" href="../">← menu inicial</a>
+</main>
+<script type="module">
+import { CHAPTERS } from './chapters/index.js';
+const prog = (() => { try { return JSON.parse(localStorage.getItem('capi-progresso')) || { max: 1 }; } catch { return { max: 1 }; } })();
+const perg = document.getElementById('perg'), painel = document.getElementById('painel'), capi = document.getElementById('capi');
+const aberto = c => c.num <= prog.max, feito = c => c.num < prog.max;
+const atual = CHAPTERS.find(c => c.num === Math.min(prog.max, CHAPTERS.length));
+
+// trilha pontilhada entre os capítulos
+document.getElementById('trilha').innerHTML = CHAPTERS.slice(1).map((b, i) => {
+  const a = CHAPTERS[i], mx = (a.x + b.x) / 2 + (i % 2 ? -6 : 6), my = (a.y + b.y) / 2 + (i % 2 ? 6 : -6);
+  return `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="${aberto(b) ? '#8a6335' : '#b8a27a'}" stroke-width=".5" stroke-dasharray="1.2 1.4" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`;
+}).join('');
+
+function mostra(c) {
+  capi.style.left = c.x + '%'; capi.style.top = `calc(${c.y}% - 40px)`;
+  let txt, btns = '';
+  if (!aberto(c)) txt = 'Ainda bloqueado: complete o capítulo anterior.';
+  else if (!c.ready) txt = 'Em breve: a Capi ainda não chegou tão longe.';
+  else {
+    txt = feito(c) ? 'Capítulo concluído. Você pode jogar de novo.' : 'O bando passou por aqui...';
+    btns = `<button class="b" id="jogar">${feito(c) ? 'Jogar de novo' : 'Jogar'}</button>`;
+  }
+  painel.innerHTML = `<h2>${c.num} · ${aberto(c) ? c.nome : '?'}</h2><p>${aberto(c) ? `${c.regiao} · ${c.lema}<br>` : ''}${txt}</p>${btns}`;
+  document.getElementById('jogar')?.addEventListener('click', () => location.href = `index.html?cap=${c.id}`);
+}
+for (const c of CHAPTERS) {
+  const b = document.createElement('button');
+  b.className = 'no' + (aberto(c) ? '' : ' bloq') + (feito(c) ? ' feito' : '') + (c === atual && c.ready ? ' atual' : '');
+  b.style.left = c.x + '%'; b.style.top = c.y + '%'; b.style.background = c.cor;
+  b.textContent = aberto(c) ? c.num : '?';
+  b.setAttribute('aria-label', `Capítulo ${c.num}: ${aberto(c) ? c.nome : 'bloqueado'}`);
+  b.onclick = () => mostra(c);
+  const n = document.createElement('div'); n.className = 'nome';
+  n.style.left = c.x + '%'; n.style.top = `calc(${c.y}% + clamp(26px,4vw,38px))`;
+  n.innerHTML = aberto(c) ? `${c.nome}<small>${c.regiao}</small>` : `Capítulo ${c.num}<small>${c.regiao}</small>`;
+  perg.append(b, n);
+}
+mostra(atual);
+</script>
+</body>
+</html>

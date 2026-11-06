@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CAPI — minigame: Teia do Pantanal</title>
+<style>
+  html,body{margin:0;padding:0;background:#141b10;height:100%;overflow:hidden;
+    font-family:Georgia,serif;}
+  #game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.55.2/phaser.min.js"></script>
+<script>
+const W = 800, H = 450;
+const TICK_MS = 2000, TICKS_SEASON = 4, SEASONS = 6;
+
+class Teia extends Phaser.Scene {
+  constructor(){ super('teia'); }
+
+  create(){
+    // populações (floats internos, display arredondado)
+    this.pop = { capim:62, capivara:8, jacare:4, onca:2 };
+    this.season = 0;          // 0-based; par = ÁGUAS, ímpar = SECA? não: alterna começando em ÁGUAS
+    this.tickInSeason = 0;
+    this.acoes = 2;
+    this.started = false; this.over = false;
+
+    // fundo
+    const sky = this.add.graphics();
+    sky.fillGradientStyle(0xcfe8d8, 0xcfe8d8, 0xe8d9a8, 0xe8d9a8, 1);
+    sky.fillRect(0, 0, W, H);
+    this.add.ellipse(120, 400, 260, 70, 0xa8c8b0, 0.5);
+    this.add.ellipse(680, 410, 300, 80, 0xa8c8b0, 0.5);
+
+    this.makeTextures();
+
+    // título + HUD
+    this.add.text(W/2, 14, 'TEIA DO PANTANAL', {fontFamily:'Georgia', fontSize:'22px',
+      color:'#2d4a22', fontStyle:'bold'}).setOrigin(0.5,0).setDepth(10);
+    this.seasonText = this.add.text(W/2, 44, '', {fontFamily:'Georgia', fontSize:'17px',
+      color:'#1d3557', fontStyle:'bold', backgroundColor:'#ffffff88', padding:{x:10,y:2}})
+      .setOrigin(0.5,0).setDepth(10);
+    this.barBg = this.add.rectangle(W/2, 76, 260, 6, 0x00000033).setDepth(10);
+    this.bar   = this.add.rectangle(W/2-130, 76, 260, 6, 0x2e8ba8).setOrigin(0,0.5).setDepth(10);
+    this.acoesText = this.add.text(16, 14, '', {fontFamily:'Georgia', fontSize:'17px',
+      color:'#5a3416', fontStyle:'bold'}).setDepth(10);
+    this.estText = this.add.text(W-16, 14, '', {fontFamily:'Georgia', fontSize:'17px',
+      color:'#5a3416', fontStyle:'bold'}).setOrigin(1,0).setDepth(10);
+
+    // nós da teia
+    this.nodes = {};
+    this.edgeG = this.add.graphics().setDepth(1);
+    this.buildNode('onca',     400, 138, 'Onça',     0xd8a23c);
+    this.buildNode('jacare',   235, 225, 'Jacaré',   0x4a7a3a);
+    this.buildNode('capivara', 565, 225, 'Capivara', 0x8a5a33);
+    this.buildNode('capim',    400, 330, 'Capim',    0x5c8f33);
+    this.edges = [
+      ['capim','capivara'], ['capivara','onca'], ['capivara','jacare'], ['jacare','onca']
+    ];
+    this.drawEdges();
+
+    this.input.keyboard.addKey('R').on('down', ()=> this.scene.restart());
+    this.showIntro();
+  }
+
+  makeTextures(){
+    // capivara
+    const c = this.make.graphics({add:false});
+    c.fillStyle(0x8a5a33); c.fillRoundedRect(2, 8, 34, 17, 8);
+    c.fillRoundedRect(27, 2, 15, 14, 6);
+    c.fillStyle(0x6e4523); c.fillRect(6,24,5,5); c.fillRect(17,24,5,5); c.fillRect(27,24,5,5);
+    c.fillStyle(0x1d130b); c.fillCircle(33, 8, 1.7);
+    c.generateTexture('n_capivara', 44, 30); c.destroy();
+    // jacaré
+    const j = this.make.graphics({add:false});
+    j.fillStyle(0x3f6b32); j.fillRoundedRect(0, 10, 40, 11, 5);
+    j.fillRoundedRect(30, 8, 16, 8, 3);
+    j.fillTriangle(0, 15, -8, 8, 4, 11);
+    j.fillStyle(0x2c4d22); j.fillCircle(36, 8, 2.5);
+    j.fillStyle(0xf0e6c8); j.fillRect(32, 14, 12, 2);
+    j.generateTexture('n_jacare', 48, 24); j.destroy();
+    // onça
+    const o = this.make.graphics({add:false});
+    o.fillStyle(0xd8a23c); o.fillRoundedRect(2, 8, 32, 16, 8);
+    o.fillRoundedRect(26, 2, 14, 13, 6);
+    o.fillStyle(0x1d130b);
+    [[8,12],[14,17],[20,11],[24,18],[12,21]].forEach(([x,y])=> o.fillCircle(x, y, 1.6));
+    o.fillCircle(31, 7, 1.6);
+    o.fillStyle(0xd8a23c); o.fillRect(6,22,4,6); o.fillRect(26,22,4,6);
+    o.generateTexture('n_onca', 42, 30); o.destroy();
+    // capim
+    const g = this.make.graphics({add:false});
+    g.lineStyle(3, 0x5c8f33);
+    for (let i=0;i<6;i++){
+      const x = 4 + i*6;
+      g.beginPath(); g.moveTo(x+3, 26); g.lineTo(x + (i%2? -2:4), 4); g.strokePath();
+    }
+    g.generateTexture('n_capim', 40, 28); g.destroy();
+  }
+
+  buildNode(key, x, y, label, color){
+    const circ = this.add.circle(x, y, 40, 0xffffff, 0.75).setStrokeStyle(3, color).setDepth(2);
+    const icon = this.add.image(x, y-6, 'n_'+key).setDepth(3);
+    const count = this.add.text(x, y+18, '', {fontFamily:'Georgia', fontSize:'16px',
+      color:'#1d130b', fontStyle:'bold'}).setOrigin(0.5).setDepth(3);
+    this.add.text(x, y+46, label, {fontFamily:'Georgia', fontSize:'15px', color:'#3a2a14',
+      fontStyle:'bold'}).setOrigin(0.5).setDepth(3);
+    // botões − / +
+    const mk = (dx, txt, delta)=>{
+      const b = this.add.circle(x+dx, y+70, 15, 0xffffff, 0.9).setStrokeStyle(2, 0x5a3416).setDepth(3)
+        .setInteractive();
+      this.add.text(x+dx, y+70, txt, {fontSize:'18px', color:'#5a3416', fontStyle:'bold'})
+        .setOrigin(0.5).setDepth(4);
+      b.on('pointerdown', ()=> this.action(key, delta, b));
+    };
+    mk(-22, '−', -1); mk(22, '+', +1);
+    this.nodes[key] = {x, y, circ, icon, count, color};
+  }
+
+  drawEdges(){
+    const g = this.edgeG; g.clear();
+    g.lineStyle(3, 0x8a6335, 0.55);
+    this.edges.forEach(([a,b])=>{
+      const A = this.nodes[a], B = this.nodes[b];
+      const ang = Math.atan2(B.y-A.y, B.x-A.x);
+      const ax = A.x + Math.cos(ang)*46, ay = A.y + Math.sin(ang)*46;
+      const bx = B.x - Math.cos(ang)*46, by = B.y - Math.sin(ang)*46;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.strokePath();
+      // seta (energia flui presa → predador)
+      g.fillStyle(0x8a6335, 0.75);
+      g.fillTriangle(bx, by,
+        bx - Math.cos(ang-0.4)*12, by - Math.sin(ang-0.4)*12,
+        bx - Math.cos(ang+0.4)*12, by - Math.sin(ang+0.4)*12);
+    });
+  }
+
+  // ---------- intro ----------
+  showIntro(){
+    const ov = this.add.rectangle(W/2, H/2, W, H, 0x102030, 0.84).setDepth(40);
+    const t1 = this.add.text(W/2, 100, 'TEIA DO PANTANAL', {fontFamily:'Georgia', fontSize:'32px',
+      color:'#ffe9c2', fontStyle:'bold'}).setOrigin(0.5).setDepth(41);
+    const t2 = this.add.text(W/2, 180,
+      '"Aqui todo mundo depende de todo mundo — até de quem te caça.\nCapim alimenta capivara; capivara alimenta onça e jacaré."',
+      {fontFamily:'Georgia', fontSize:'17px', color:'#ffffff', align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(41);
+    const t3 = this.add.text(W/2, 258,
+      '"Você tem 2 ações por estação: trazer (+) ou realocar (−) alguém.\nAtravesse as 6 estações sem deixar NINGUÉM zerar."',
+      {fontFamily:'Georgia', fontSize:'17px', color:'#8fd0e8', align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(41);
+    const go = this.add.text(W/2, 350, '▶ começar', {fontFamily:'Georgia', fontSize:'20px',
+      color:'#ffffff', backgroundColor:'#2e8ba8', padding:{x:18,y:9}}).setOrigin(0.5).setDepth(41).setInteractive();
+    go.on('pointerdown', ()=>{
+      [ov,t1,t2,t3,go].forEach(o=>o.destroy());
+      this.started = true;
+      this.startSeason();
+      this.timer = this.time.addEvent({ delay:TICK_MS, loop:true, callback:()=> this.tick() });
+      this.refresh();
+    });
+  }
+
+  isCheia(){ return this.season % 2 === 0; }
+
+  startSeason(){
+    this.tickInSeason = 0;
+    this.acoes = 2;
+    this.seasonText
+      .setText(this.isCheia() ? 'ÁGUAS — o capim brota, tudo se espalha' : 'SECA — comida escassa, tudo se concentra')
+      .setColor(this.isCheia() ? '#1d6fa5' : '#a4551e');
+    this.bar.scaleX = 1;
+    this.tweens.add({targets:this.bar, scaleX:0, duration:TICK_MS*TICKS_SEASON, ease:'Linear'});
+  }
+
+  // ---------- ações do jogador ----------
+  action(key, delta, btn){
+    if (!this.started || this.over || this.acoes <= 0) {
+      if (this.acoes <= 0 && this.started && !this.over) this.toast('Sem ações nesta estação!');
+      return;
+    }
+    const p = this.pop;
+    const step = key === 'capim' ? 18 : 1;
+    const nv = p[key] + delta*step;
+    if (nv < 0) return;
+    p[key] = Math.min(nv, key === 'capim' ? 100 : 24);
+    this.acoes--;
+    this.tweens.add({targets:btn, scale:1.4, duration:110, yoyo:true});
+    this.toast(delta > 0 ? '+ chegou reforço' : '− realocado com cuidado');
+    this.refresh();
+  }
+
+  toast(msg){
+    const t = this.add.text(W/2, H-26, msg, {fontFamily:'Georgia', fontSize:'15px',
+      color:'#ffffff', backgroundColor:'#00000088', padding:{x:10,y:4}}).setOrigin(0.5).setDepth(30);
+    this.tweens.add({targets:t, alpha:0, y:H-44, duration:1300, onComplete:()=> t.destroy()});
+  }
+
+  // ---------- simulação ----------
+  tick(){
+    if (this.over) return;
+    const p = this.pop, cheia = this.isCheia();
+    const conc = cheia ? 1 : 1.3;          // seca concentra: predação sobe
+
+    const grow = cheia ? 10 : 1;
+    const nC = Phaser.Math.Clamp(p.capim + grow - 1.15*p.capivara, 0, 100);
+    const nK = Phaser.Math.Clamp(
+      p.capivara + 0.16*p.capivara*(p.capim/(p.capim+35))
+      - (0.09*p.jacare + 0.11*p.onca)*conc
+      - (p.capim < 8 ? 1.2 : 0), 0, 24);
+    const nJ = Phaser.Math.Clamp(
+      p.jacare + 0.09*p.jacare*(p.capivara/(p.capivara+5))
+      - 0.07*p.onca*conc - 0.04*p.jacare
+      - (p.capivara < 2 ? 0.7 : 0), 0, 24);
+    const nO = Phaser.Math.Clamp(
+      p.onca + 0.08*p.onca*((p.capivara+0.6*p.jacare)/(p.capivara+0.6*p.jacare+7))
+      - 0.05*p.onca - ((p.capivara+p.jacare) < 3 ? 0.8 : 0), 0, 24);
+
+    p.capim = nC; p.capivara = nK; p.jacare = nJ; p.onca = nO;
+
+    this.pulseEdges();
+    this.refresh();
+
+    // colapso?
+    for (const k of ['capim','capivara','jacare','onca']){
+      if (p[k] < 1){ this.collapse(k); return; }
+    }
+
+    this.tickInSeason++;
+    if (this.tickInSeason >= TICKS_SEASON){
+      this.season++;
+      if (this.season >= SEASONS){ this.win(); return; }
+      this.startSeason();
+      this.refresh();
+    }
+  }
+
+  pulseEdges(){
+    this.edges.forEach(([a,b], i)=>{
+      const A = this.nodes[a], B = this.nodes[b];
+      if (this.pop[a] < 1 || this.pop[b] < 1) return;
+      const dot = this.add.circle(A.x, A.y, 4, 0xffe9c2, 0.95).setDepth(5);
+      this.tweens.add({targets:dot, x:B.x, y:B.y, alpha:0.2,
+        duration:900 + i*80, ease:'Sine.easeIn', onComplete:()=> dot.destroy()});
+    });
+  }
+
+  refresh(){
+    const p = this.pop;
+    this.nodes.capim.count.setText(Math.round(p.capim));
+    this.nodes.capivara.count.setText(Math.round(p.capivara));
+    this.nodes.jacare.count.setText(Math.round(p.jacare));
+    this.nodes.onca.count.setText(Math.round(p.onca));
+    this.acoesText.setText('ações: ' + '●'.repeat(this.acoes) + '○'.repeat(2-this.acoes));
+    this.estText.setText(`estação ${Math.min(this.season+1, SEASONS)}/${SEASONS}`);
+    // alerta visual: nó fraco pulsa vermelho
+    Object.entries(this.nodes).forEach(([k, n])=>{
+      const v = p[k], low = k === 'capim' ? v < 18 : v < 2.5;
+      n.circ.setStrokeStyle(3, low ? 0xc0392b : n.color);
+    });
+  }
+
+  collapse(key){
+    this.over = true; this.timer.remove();
+    const nomes = {capim:'O capim', capivara:'A capivara', jacare:'O jacaré', onca:'A onça'};
+    const licoes = {
+      capim: '"O capim acabou. Herbívoro demais, base de menos —\nquando a base da teia some, todo o resto vem junto." — Tuiuiú',
+      capivara: '"Sem capivara, quem come o capim? Quem alimenta\nonça e jacaré? A teia rasgou bem no meio." — Tuiuiú',
+      jacare: '"O jacaré sumiu — e ele não era vilão.\nPredador é regulador: sem ele, a conta chega." — Tuiuiú',
+      onca: '"Sem a onça, capivara explode, capim some, e a fartura\nvira fome. Predador é parte do equilíbrio." — Tuiuiú'
+    };
+    this.endScreen('A TEIA SE ROMPEU', `${nomes[key]} zerou na estação ${this.season+1}.`, licoes[key], 0xc0392b);
+  }
+
+  win(){
+    this.over = true; this.timer.remove();
+    this.endScreen('EQUILÍBRIO MANTIDO', 'Você atravessou as 6 estações com a teia inteira.',
+      '"Viu? Ninguém sobra e ninguém é vilão.\nNo Pantanal, equilíbrio é verbo — se faz todo dia." — Tuiuiú', 0x2e8ba8);
+  }
+
+  endScreen(titulo, sub, licao, cor){
+    this.add.rectangle(W/2, H/2, W, H, 0x102030, 0.86).setDepth(40);
+    this.add.text(W/2, H/2-88, titulo, {fontFamily:'Georgia', fontSize:'30px',
+      color:'#ffe9c2', fontStyle:'bold'}).setOrigin(0.5).setDepth(41);
+    this.add.text(W/2, H/2-40, sub, {fontFamily:'Georgia', fontSize:'19px',
+      color:'#8fd0e8'}).setOrigin(0.5).setDepth(41);
+    this.add.text(W/2, H/2+24, licao, {fontFamily:'Georgia', fontSize:'17px', color:'#ffffff',
+      align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(41);
+    const again = this.add.text(W/2, H/2+96, '↻ jogar de novo (R)', {fontFamily:'Georgia',
+      fontSize:'16px', color:'#ffffff', backgroundColor:'#'+cor.toString(16).padStart(6,'0'),
+      padding:{x:14,y:8}}).setOrigin(0.5).setDepth(41).setInteractive();
+    again.on('pointerdown', ()=> this.scene.restart());
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: W, height: H,
+  backgroundColor: '#cfe8d8',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: Teia
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CAPI — demo do prólogo v3</title>
+<style>
+  html,body{margin:0;padding:0;background:#1d130b;height:100%;overflow:hidden;
+    font-family:Georgia,serif;}
+  #game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.55.2/phaser.min.js"></script>
+<script>
+const W = 800, H = 450;
+const GROUND_Y = 350, HOLE_L = 500, HOLE_R = 620, HOLE_FLOOR = 444;
+const WATER_TOP = 342;
+
+const touch = { left:false, right:false, up:false, down:false };
+
+class Prologo extends Phaser.Scene {
+  constructor(){ super('prologo'); }
+
+  create(){
+    this.state = 'walk';
+    this.waterLevel = HOLE_FLOOR;
+    this.floodSpeed = 0;
+    this.nextBubble = 0;
+    this.nextSplash = 0;
+    this.nextTrail = 0;
+    this.wasInWater = false;
+
+    // ---- céu ----
+    const sky = this.add.graphics();
+    sky.fillGradientStyle(0xf7c873, 0xf7c873, 0xe98a4e, 0xe98a4e, 1);
+    sky.fillRect(0, 0, W, GROUND_Y);
+    this.add.circle(120, 90, 34, 0xfff3c4, 0.95);
+    this.add.ellipse(430, 110, 120, 26, 0xffe2b0, 0.5);
+    this.add.ellipse(650, 70, 150, 30, 0xffe2b0, 0.5);
+
+    // ---- terreno ----
+    const g = this.add.graphics();
+    g.fillStyle(0x3c2614); g.fillRect(HOLE_L, GROUND_Y, HOLE_R-HOLE_L, H-GROUND_Y);
+    g.fillStyle(0x7a4f2a); g.fillRect(0, GROUND_Y, HOLE_L, H-GROUND_Y);
+    g.fillRect(HOLE_R, GROUND_Y, W-HOLE_R, H-GROUND_Y);
+    g.fillRect(HOLE_L, HOLE_FLOOR, HOLE_R-HOLE_L, H-HOLE_FLOOR);
+    g.fillStyle(0x6a8f3c); g.fillRect(0, GROUND_Y-6, HOLE_L, 6);
+    g.fillRect(HOLE_R, GROUND_Y-6, W-HOLE_R, 6);
+    [[220,GROUND_Y-14],[390,GROUND_Y-12],[720,GROUND_Y-16]].forEach(([x,y])=>{
+      this.add.ellipse(x, y, 54, 30, 0x5c7f33);
+      this.add.ellipse(x+18, y+4, 40, 22, 0x6a8f3c);
+    });
+
+    // ---- corpos estáticos ----
+    const solids = this.physics.add.staticGroup();
+    const solid = (x,y,w,h)=>{ const r=this.add.rectangle(x,y,w,h,0,0); this.physics.add.existing(r,true); solids.add(r); };
+    solid(HOLE_L/2, (GROUND_Y+H)/2, HOLE_L, H-GROUND_Y);
+    solid((HOLE_R+W)/2, (GROUND_Y+H)/2, W-HOLE_R, H-GROUND_Y);
+    solid((HOLE_L+HOLE_R)/2, (HOLE_FLOOR+H)/2, HOLE_R-HOLE_L, H-HOLE_FLOOR);
+
+    // ---- texturas ----
+    this.makeCapiTexture();
+    const d = this.make.graphics({add:false});
+    d.fillStyle(0x9fd8ff, 0.9); d.fillRect(0,0,2,9);
+    d.generateTexture('drop', 2, 9); d.destroy();
+
+    // ---- família ----
+    this.family = [];
+    [[46,0.62],[86,0.7],[126,0.58]].forEach(([x,s])=>{
+      const f = this.add.image(x, GROUND_Y-4, 'capi').setScale(s).setTint(0xcfa070).setOrigin(0.5,1);
+      this.family.push(f);
+    });
+
+    // ---- capivara ----
+    this.capi = this.physics.add.sprite(190, GROUND_Y-40, 'capi');
+    this.capi.body.setSize(44, 24).setOffset(6, 12);
+    this.capi.setCollideWorldBounds(true);
+    this.physics.add.collider(this.capi, solids);
+
+    // ---- água ----
+    this.waterG = this.add.graphics().setDepth(3);
+
+    // ---- chuva ----
+    this.rainMgr = this.add.particles('drop').setDepth(4);
+    this.rain = this.rainMgr.createEmitter({
+      x:{min:-40,max:W}, y:-12, lifespan:1500,
+      speedY:{min:300,max:380}, speedX:20,
+      quantity:1, frequency:70, on:false
+    });
+    this.dark = this.add.rectangle(W/2,H/2,W,H,0x1a2333,0).setDepth(5);
+
+    // ---- HUD ----
+    this.add.text(W/2, 22, 'CAPI — demo do prólogo', {fontFamily:'Georgia', fontSize:'20px', color:'#5a3416'}).setOrigin(0.5).setDepth(10);
+    this.hint = this.add.text(W/2, H-20, '← → andar   ·   ↑ pular', {fontFamily:'Georgia', fontSize:'16px', color:'#fff6e0', backgroundColor:'#00000055', padding:{x:10,y:4}}).setOrigin(0.5).setDepth(10);
+
+    // ---- entrada ----
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('A,D,W,S,R');
+    this.buildTouchButtons();
+  }
+
+  makeCapiTexture(){
+    const c = this.make.graphics({add:false});
+    c.fillStyle(0x8a5a33); c.fillRoundedRect(2, 12, 46, 24, 11);
+    c.fillRoundedRect(36, 4, 22, 20, 9);
+    c.fillStyle(0x6e4523);
+    c.fillRoundedRect(50, 8, 9, 8, 3);
+    c.fillCircle(40, 4, 4);
+    c.fillRect(8, 34, 7, 6); c.fillRect(24, 34, 7, 6); c.fillRect(38, 34, 7, 6);
+    c.fillStyle(0x1d130b); c.fillCircle(45, 12, 2.4); c.fillCircle(56, 12, 1.6);
+    c.generateTexture('capi', 62, 42); c.destroy();
+  }
+
+  buildTouchButtons(){
+    const mk = (x, y, label, flag)=>{
+      const b = this.add.circle(x, y, 28, 0xffffff, 0.18).setDepth(20).setInteractive();
+      this.add.text(x, y, label, {fontSize:'24px', color:'#ffffffcc'}).setOrigin(0.5).setDepth(21);
+      b.on('pointerdown', ()=> touch[flag]=true);
+      b.on('pointerup',   ()=> touch[flag]=false);
+      b.on('pointerout',  ()=> touch[flag]=false);
+    };
+    mk(50,  H-42, '◀', 'left');
+    mk(120, H-42, '▶', 'right');
+    mk(W-50, H-78, '▲', 'up');
+    mk(W-50, H-24, '▼', 'down');
+  }
+
+  // ---------- sequência narrativa ----------
+  startTrapped(){
+    this.state = 'trapped';
+    this.hint.setText('Ela não alcança a borda... o grupo nem percebeu.');
+    this.family.forEach((f,i)=> this.tweens.add({targets:f, x:-80, duration:2800+i*300, ease:'Sine.easeIn'}));
+
+    const t = this.time;
+    t.delayedCall(2800, ()=> this.tweens.add({targets:this.dark, fillAlpha:0.38, duration:2500}));
+    t.delayedCall(4500, ()=>{
+      this.rain.on = true;
+      this.hint.setText('Começou a chover...');
+    });
+    t.delayedCall(7000, ()=>{
+      this.thunder();
+      this.floodSpeed = 0.10;
+      this.showCard([
+        {text:'C A P I', size:52, color:'#ffe9c2', dy:-34},
+        {text:'uma jornada pelo Brasil', size:20, color:'#8fd0e8', dy:22}
+      ], 3400);
+    });
+    t.delayedCall(11000, ()=> this.showCard([
+      {text:'Uma filhote separada do seu bando,', size:22, color:'#ffe9c2', dy:-14},
+      {text:'sozinha, no fundo de um buraco.', size:22, color:'#ffe9c2', dy:18}
+    ], 3400));
+    t.delayedCall(15000, ()=>{
+      this.thunder();
+      this.rain.setFrequency(18, 2);
+      this.rain.setSpeedY({min:420,max:520});
+      this.showCard([
+        {text:'A chuva que a prendeu aqui embaixo...', size:22, color:'#ffe9c2', dy:-14},
+        {text:'é a mesma que vai libertá-la.', size:22, color:'#8fd0e8', dy:18}
+      ], 3400);
+    });
+    t.delayedCall(19000, ()=>{
+      this.state = 'flood';
+      this.floodSpeed = 0.30;
+      this.hint.setText('Nade: ↑ sobe · ↓ mergulha · ← → move. Saia do buraco!');
+    });
+  }
+
+  showCard(lines, dur){
+    const objs = lines.map(l =>
+      this.add.text(W/2, H/2 - 60 + l.dy, l.text,
+        {fontFamily:'Georgia', fontSize:l.size+'px', color:l.color, fontStyle:'bold',
+         stroke:'#1d130b', strokeThickness:4}).setOrigin(0.5).setDepth(26).setAlpha(0));
+    this.tweens.add({targets:objs, alpha:1, duration:600});
+    this.time.delayedCall(dur-600, ()=> this.tweens.add({targets:objs, alpha:0, duration:600,
+      onComplete:()=> objs.forEach(o=>o.destroy())}));
+  }
+
+  thunder(){
+    const f = this.add.rectangle(W/2, H/2, W, H, 0xffffff, 0).setDepth(24);
+    this.tweens.add({targets:f, fillAlpha:0.6, duration:70, yoyo:true, repeat:1,
+      onComplete:()=> f.destroy()});
+  }
+
+  finish(){
+    this.state = 'free';
+    this.rain.on = false;
+    this.tweens.add({targets:this.dark, fillAlpha:0, duration:2500});
+    this.add.rectangle(W/2, H/2, W, H, 0x1d130b, 0.78).setDepth(30);
+    this.add.text(W/2, H/2-58, 'Ela conseguiu.', {fontFamily:'Georgia', fontSize:'34px', color:'#ffe9c2'}).setOrigin(0.5).setDepth(31);
+    this.add.text(W/2, H/2-8, 'Mas a correnteza a levou para longe de casa...', {fontFamily:'Georgia', fontSize:'18px', color:'#ffe9c2'}).setOrigin(0.5).setDepth(31);
+    this.add.text(W/2, H/2+42, 'CAPÍTULO 1 · PANTANAL', {fontFamily:'Georgia', fontSize:'22px', color:'#8fd0e8', fontStyle:'bold'}).setOrigin(0.5).setDepth(31);
+    const again = this.add.text(W/2, H/2+96, '↻ jogar de novo (R)', {fontFamily:'Georgia', fontSize:'16px', color:'#ffffff', backgroundColor:'#2e8ba8', padding:{x:14,y:8}})
+      .setOrigin(0.5).setDepth(31).setInteractive();
+    again.on('pointerdown', ()=> this.scene.restart());
+  }
+
+  // ---------- água ----------
+  drawWater(timeNow){
+    const g = this.waterG; g.clear();
+    if (this.waterLevel >= HOLE_FLOOR) return;
+    const lvl = this.waterLevel, t = timeNow/280;
+    const wave = x => lvl + Math.sin(t + x*0.07)*2.4 + Math.sin(t*1.7 + x*0.13)*1.2;
+
+    g.fillStyle(0x1c5f7a, 0.88);
+    g.beginPath();
+    g.moveTo(HOLE_L+2, HOLE_FLOOR+4);
+    g.lineTo(HOLE_L+2, wave(HOLE_L+2));
+    for (let x=HOLE_L+2; x<=HOLE_R-2; x+=6) g.lineTo(x, wave(x));
+    g.lineTo(HOLE_R-2, HOLE_FLOOR+4);
+    g.closePath(); g.fillPath();
+
+    g.fillStyle(0x3fa3c9, 0.55);
+    g.beginPath();
+    g.moveTo(HOLE_L+2, wave(HOLE_L+2));
+    for (let x=HOLE_L+2; x<=HOLE_R-2; x+=6) g.lineTo(x, wave(x));
+    g.lineTo(HOLE_R-2, Math.min(wave(HOLE_R-2)+14, HOLE_FLOOR+4));
+    g.lineTo(HOLE_L+2, Math.min(wave(HOLE_L+2)+14, HOLE_FLOOR+4));
+    g.closePath(); g.fillPath();
+
+    g.lineStyle(2, 0xcdeefb, 0.85);
+    g.beginPath();
+    for (let x=HOLE_L+2; x<=HOLE_R-2; x+=6){
+      const y = wave(x);
+      x === HOLE_L+2 ? g.moveTo(x,y) : g.lineTo(x,y);
+    }
+    g.strokePath();
+  }
+
+  spawnBubble(timeNow){
+    if (this.waterLevel > HOLE_FLOOR-16 || timeNow < this.nextBubble) return;
+    this.nextBubble = timeNow + 200 + Math.random()*300;
+    const bx = Phaser.Math.Between(HOLE_L+12, HOLE_R-12);
+    const by = Phaser.Math.Between(this.waterLevel+14, HOLE_FLOOR-4);
+    if (by <= this.waterLevel+12) return;
+    const b = this.add.circle(bx, by, Phaser.Math.Between(2,4), 0xd9f2fb, 0.65).setDepth(3);
+    this.tweens.add({targets:b, y:this.waterLevel+5, alpha:0, duration:900,
+      onComplete:()=> b.destroy()});
+  }
+
+  spawnSplash(timeNow){
+    if (!this.rain.on || this.waterLevel >= HOLE_FLOOR || timeNow < this.nextSplash) return;
+    this.nextSplash = timeNow + 90 + Math.random()*140;
+    const sx = Phaser.Math.Between(HOLE_L+8, HOLE_R-8);
+    const s = this.add.circle(sx, this.waterLevel, 2, 0xeaf7fd, 0.9).setDepth(4);
+    this.tweens.add({targets:s, scale:2.6, alpha:0, duration:320, onComplete:()=> s.destroy()});
+  }
+
+  bubbleTrail(timeNow){
+    if (timeNow < this.nextTrail) return;
+    this.nextTrail = timeNow + 130;
+    const c = this.capi;
+    const bx = c.x + (c.flipX ? 24 : -24);
+    const b = this.add.circle(bx, c.y + Phaser.Math.Between(-4,4), 2, 0xd9f2fb, 0.7).setDepth(3);
+    this.tweens.add({targets:b, y:b.y-14, alpha:0, duration:600, onComplete:()=> b.destroy()});
+  }
+
+  entrySplash(x){
+    for (let i=0; i<7; i++){
+      const s = this.add.circle(x + Phaser.Math.Between(-14,14), this.waterLevel, Phaser.Math.Between(2,3), 0xeaf7fd, 0.95).setDepth(4);
+      this.tweens.add({targets:s, y:s.y - Phaser.Math.Between(10,26), alpha:0,
+        duration:Phaser.Math.Between(250,450), ease:'Quad.easeOut', onComplete:()=> s.destroy()});
+    }
+  }
+
+  // ---------- loop ----------
+  update(time){
+    if (this.keys.R.isDown) { this.scene.restart(); return; }
+    if (this.state === 'free') return;
+
+    if (this.floodSpeed > 0 && this.waterLevel > WATER_TOP) this.waterLevel -= this.floodSpeed;
+    this.drawWater(time);
+    this.spawnBubble(time);
+    this.spawnSplash(time);
+
+    const c = this.capi, b = c.body;
+    const left  = this.cursors.left.isDown  || this.keys.A.isDown || touch.left;
+    const right = this.cursors.right.isDown || this.keys.D.isDown || touch.right;
+    const up    = this.cursors.up.isDown    || this.keys.W.isDown || touch.up;
+    const down  = this.cursors.down.isDown  || this.keys.S.isDown || touch.down;
+
+    const inHoleX = c.x > HOLE_L+8 && c.x < HOLE_R-8;
+    const inWater = this.floodSpeed > 0 && inHoleX && c.y > this.waterLevel - 6;
+
+    // splash ao entrar na água caindo
+    if (inWater && !this.wasInWater && b.velocity.y > 120) this.entrySplash(c.x);
+    this.wasInWater = inWater;
+
+    if (inWater){
+      // ---- nado livre: superfície, mergulho e nado submerso ----
+      b.setAllowGravity(false);
+      const surface = this.waterLevel - 8;
+      const submerged = c.y > this.waterLevel + 14;
+
+      // horizontal com inércia de água
+      const targetVX = left ? -115 : right ? 115 : 0;
+      c.setVelocityX(Phaser.Math.Linear(b.velocity.x, targetVX, 0.10));
+      if (left) c.setFlipX(true); else if (right) c.setFlipX(false);
+
+      // vertical: comando direto; sem comando, flutuação suave até a superfície
+      if (up)        c.setVelocityY(Math.max(b.velocity.y - 10, -120));
+      else if (down) c.setVelocityY(Math.min(b.velocity.y + 10, 120));
+      else           c.setVelocityY(Phaser.Math.Clamp((surface - c.y) * 1.6, -55, 55));
+
+      // não deixa o fundo/paredes engolirem o nado (colisores cuidam), só inclina o corpo
+      const tilt = Phaser.Math.Clamp(b.velocity.y * 0.22, -24, 24);
+      c.setAngle(Phaser.Math.Linear(c.angle, c.flipX ? -tilt : tilt, 0.15));
+
+      // rastro de bolhas quando submersa e se movendo
+      if (submerged && (left || right || up || down)) this.bubbleTrail(time);
+    } else {
+      b.setAllowGravity(true);
+      c.setAngle(Phaser.Math.Linear(c.angle, 0, 0.2));
+      const speed = 160;
+      if (left)      { c.setVelocityX(-speed); c.setFlipX(true); }
+      else if (right){ c.setVelocityX(speed);  c.setFlipX(false); }
+      else             c.setVelocityX(0);
+      if (up && b.blocked.down) c.setVelocityY(-280);
+    }
+
+    if (this.state === 'walk' && inHoleX && c.y > GROUND_Y + 20) this.startTrapped();
+    if (this.state === 'flood' && c.y < GROUND_Y - 12 && (c.x < HOLE_L - 12 || c.x > HOLE_R + 12)) this.finish();
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: W, height: H,
+  backgroundColor: '#f7c873',
+  physics: { default: 'arcade', arcade: { gravity: { y: 800 }, debug: false } },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: Prologo
+});
+</script>
+</body>
+</html>

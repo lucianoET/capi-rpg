@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CAPI — mapa da jornada</title>
+<style>
+  html,body{margin:0;padding:0;background:#3a2a14;height:100%;overflow:hidden;
+    font-family:Georgia,serif;}
+  #game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.55.2/phaser.min.js"></script>
+<script>
+const W = 800, H = 450;
+
+const CAPS = [
+  { id:1, nome:'PANTANAL',       sub:'Centro-Oeste · o pulso das águas', x:180, y:300, cor:0x2e8ba8, aberto:true,
+    tema:'Cheia e Vazante  ·  Teia do Pantanal' },
+  { id:2, nome:'?', sub:'Norte', x:300, y:130, cor:0x5c8f33, aberto:false },
+  { id:3, nome:'?', sub:'Nordeste', x:530, y:110, cor:0xd8a23c, aberto:false },
+  { id:4, nome:'?', sub:'Sudeste', x:615, y:275, cor:0x8a5a33, aberto:false },
+  { id:5, nome:'?', sub:'Sul', x:430, y:380, cor:0x6d8fa5, aberto:false },
+];
+
+class Mapa extends Phaser.Scene {
+  constructor(){ super('mapa'); }
+
+  create(){
+    // pergaminho
+    const bg = this.add.graphics();
+    bg.fillStyle(0xe8d9b0); bg.fillRoundedRect(14, 14, W-28, H-28, 18);
+    bg.lineStyle(4, 0x8a6335, 0.8); bg.strokeRoundedRect(14, 14, W-28, H-28, 18);
+    bg.lineStyle(1.5, 0x8a6335, 0.35); bg.strokeRoundedRect(24, 24, W-48, H-48, 14);
+    // manchas de idade
+    [[90,90,40],[700,380,52],[640,70,30],[120,400,34]].forEach(([x,y,r])=>
+      this.add.circle(x, y, r, 0xd8c49a, 0.4));
+
+    this.add.text(W/2, 38, 'A JORNADA DA CAPI', {fontFamily:'Georgia', fontSize:'26px',
+      color:'#5a3416', fontStyle:'bold'}).setOrigin(0.5).setDepth(5);
+    this.add.text(W/2, 66, 'um Brasil inteiro entre ela e o seu bando', {fontFamily:'Georgia',
+      fontSize:'14px', color:'#8a6335', fontStyle:'italic'}).setOrigin(0.5).setDepth(5);
+
+    this.drawPath();
+    this.makeCapiTexture();
+    CAPS.forEach(c=> this.buildNode(c));
+
+    // capi no nó atual
+    this.capi = this.add.image(CAPS[0].x - 2, CAPS[0].y - 58, 'capi').setScale(0.8).setDepth(8);
+    this.tweens.add({targets:this.capi, y:this.capi.y-5, duration:900, yoyo:true, repeat:-1,
+      ease:'Sine.easeInOut'});
+
+    this.add.text(W/2, H-26, 'toque em um capítulo', {fontFamily:'Georgia', fontSize:'13px',
+      color:'#8a6335'}).setOrigin(0.5).setDepth(5);
+  }
+
+  makeCapiTexture(){
+    const c = this.make.graphics({add:false});
+    c.fillStyle(0x8a5a33); c.fillRoundedRect(2, 12, 46, 24, 11);
+    c.fillRoundedRect(36, 4, 22, 20, 9);
+    c.fillStyle(0x6e4523);
+    c.fillRoundedRect(50, 8, 9, 8, 3);
+    c.fillCircle(40, 4, 4);
+    c.fillRect(8, 34, 7, 6); c.fillRect(24, 34, 7, 6); c.fillRect(38, 34, 7, 6);
+    c.fillStyle(0x1d130b); c.fillCircle(45, 12, 2.4); c.fillCircle(56, 12, 1.6);
+    c.generateTexture('capi', 62, 42); c.destroy();
+  }
+
+  drawPath(){
+    const g = this.add.graphics().setDepth(2);
+    g.fillStyle(0x8a6335, 0.55);
+    for (let i=0; i<CAPS.length-1; i++){
+      const a = CAPS[i], b = CAPS[i+1];
+      const mx = (a.x+b.x)/2 + (i%2 ? -44 : 44);
+      const my = (a.y+b.y)/2 + (i%2 ? 30 : -30);
+      const curve = new Phaser.Curves.QuadraticBezier(
+        new Phaser.Math.Vector2(a.x, a.y),
+        new Phaser.Math.Vector2(mx, my),
+        new Phaser.Math.Vector2(b.x, b.y));
+      curve.getPoints(22).forEach((p, j)=>{ if (j%2===0) g.fillCircle(p.x, p.y, 2.6); });
+    }
+  }
+
+  buildNode(c){
+    const r = 34;
+    const circ = this.add.circle(c.x, c.y, r, c.aberto ? c.cor : 0xb0a284, c.aberto ? 0.95 : 0.8)
+      .setStrokeStyle(3, 0x5a3416, 0.9).setDepth(6).setInteractive();
+    if (c.aberto){
+      // anel pulsante no capítulo disponível
+      const ring = this.add.circle(c.x, c.y, r+6, 0x000000, 0).setStrokeStyle(3, c.cor, 0.8).setDepth(5);
+      this.tweens.add({targets:ring, scale:1.25, alpha:0.1, duration:1200, repeat:-1});
+      this.add.text(c.x, c.y, c.id, {fontFamily:'Georgia', fontSize:'26px', color:'#ffffff',
+        fontStyle:'bold'}).setOrigin(0.5).setDepth(7);
+    } else {
+      this.add.text(c.x, c.y-2, '?', {fontFamily:'Georgia', fontSize:'26px', color:'#7a6a4d',
+        fontStyle:'bold'}).setOrigin(0.5).setDepth(7);
+      // cadeado
+      const g = this.add.graphics().setDepth(7);
+      g.fillStyle(0x5a3416); g.fillRoundedRect(c.x-7, c.y+12, 14, 11, 3);
+      g.lineStyle(2.5, 0x5a3416); g.strokeCircle(c.x, c.y+12, 5);
+    }
+    this.add.text(c.x, c.y + r + 14, c.aberto ? c.nome : 'Capítulo '+c.id,
+      {fontFamily:'Georgia', fontSize:'15px', color:'#5a3416', fontStyle:'bold'}).setOrigin(0.5).setDepth(6);
+    this.add.text(c.x, c.y + r + 32, c.sub, {fontFamily:'Georgia', fontSize:'12px',
+      color:'#8a6335'}).setOrigin(0.5).setDepth(6);
+
+    circ.on('pointerdown', ()=> c.aberto ? this.openCard(c) : this.locked(circ));
+  }
+
+  locked(circ){
+    this.tweens.add({targets:circ, x:circ.x+5, duration:50, yoyo:true, repeat:3});
+    const t = this.add.text(W/2, H-52, 'Ainda bloqueado — complete o capítulo anterior.',
+      {fontFamily:'Georgia', fontSize:'15px', color:'#ffffff', backgroundColor:'#5a3416cc',
+       padding:{x:12,y:5}}).setOrigin(0.5).setDepth(30);
+    this.tweens.add({targets:t, alpha:0, delay:900, duration:600, onComplete:()=> t.destroy()});
+  }
+
+  openCard(c){
+    const ov = this.add.rectangle(W/2, H/2, W, H, 0x102030, 0.8).setDepth(40).setInteractive();
+    const card = this.add.graphics().setDepth(41);
+    card.fillStyle(0xe8d9b0); card.fillRoundedRect(W/2-230, H/2-120, 460, 240, 16);
+    card.lineStyle(4, 0x8a6335); card.strokeRoundedRect(W/2-230, H/2-120, 460, 240, 16);
+    const t1 = this.add.text(W/2, H/2-84, `CAPÍTULO ${c.id} · ${c.nome}`,
+      {fontFamily:'Georgia', fontSize:'24px', color:'#5a3416', fontStyle:'bold'}).setOrigin(0.5).setDepth(42);
+    const t2 = this.add.text(W/2, H/2-46, c.sub, {fontFamily:'Georgia', fontSize:'15px',
+      color:'#8a6335', fontStyle:'italic'}).setOrigin(0.5).setDepth(42);
+    const t3 = this.add.text(W/2, H/2+2, 'Minigames:\n' + c.tema, {fontFamily:'Georgia',
+      fontSize:'16px', color:'#3a2a14', align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(42);
+    const go = this.add.text(W/2, H/2+70, '▶ jogar', {fontFamily:'Georgia', fontSize:'19px',
+      color:'#ffffff', backgroundColor:'#2e8ba8', padding:{x:22,y:8}}).setOrigin(0.5).setDepth(42)
+      .setInteractive();
+    const all = [ov, card, t1, t2, t3, go];
+    go.on('pointerdown', ()=>{
+      const msg = this.add.text(W/2, H/2+108, '(na versão final, abre a exploração do Pantanal)',
+        {fontFamily:'Georgia', fontSize:'13px', color:'#8fd0e8'}).setOrigin(0.5).setDepth(42);
+      all.push(msg);
+      this.time.delayedCall(1600, ()=> all.forEach(o=>o.destroy()));
+    });
+    ov.on('pointerdown', ()=> all.forEach(o=>o.destroy()));
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: W, height: H,
+  backgroundColor: '#3a2a14',
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: Mapa
+});
+</script>
+</body>
+</html>

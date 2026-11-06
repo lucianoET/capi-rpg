@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CAPI — minigame: Cheia e Vazante</title>
+<style>
+  html,body{margin:0;padding:0;background:#141b10;height:100%;overflow:hidden;
+    font-family:Georgia,serif;}
+  #game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.55.2/phaser.min.js"></script>
+<script>
+const W = 800, H = 450;
+const CHEIA = 296;
+
+// perfil do terreno: canais (b) e barrancos (r)
+const SEGS = [
+  {t:'b', x1:0,   x2:230, floor:432, basin:0},   // canal fundo
+  {t:'r', x1:230, x2:300, top:330},
+  {t:'b', x1:300, x2:430, floor:402, basin:1},   // poça 1
+  {t:'r', x1:430, x2:500, top:322},
+  {t:'b', x1:500, x2:630, floor:408, basin:2},   // poça 2
+  {t:'r', x1:630, x2:700, top:336},
+  {t:'b', x1:700, x2:800, floor:398, basin:3},   // poça 3
+];
+const FLOORS = [432, 402, 408, 398];
+
+const touch = { left:false, right:false, up:false, down:false };
+
+class CheiaVazante extends Phaser.Scene {
+  constructor(){ super('cv'); }
+
+  // ---------- consultas de água/terreno ----------
+  segAt(x){ return SEGS.find(s => x >= s.x1 && x < s.x2) || SEGS[SEGS.length-1]; }
+  floorAt(x){ const s = this.segAt(x); return s.t === 'b' ? s.floor : s.top; }
+  levelAt(x){
+    const s = this.segAt(x);
+    if (s.t === 'b') return this.lv[s.basin];
+    const i = SEGS.indexOf(s);
+    const l = Math.max(this.lv[SEGS[i-1].basin], this.lv[SEGS[i+1].basin]);
+    return l < s.top - 4 ? l : Infinity;   // barranco só tem água se coberto
+  }
+  waterAt(x){ const l = this.levelAt(x); return l !== Infinity && l < this.floorAt(x) - 2; }
+
+  create(){
+    this.lv = {0:CHEIA, 1:CHEIA, 2:CHEIA, 3:CHEIA};
+    this.saved = 0; this.lost = 0;
+    this.started = false; this.over = false;
+    this.nextTrail = 0;
+
+    // céu do Pantanal
+    const sky = this.add.graphics();
+    sky.fillGradientStyle(0xbfe3f2, 0xbfe3f2, 0xe8d9a8, 0xe8d9a8, 1);
+    sky.fillRect(0, 0, W, H);
+    this.add.circle(700, 60, 30, 0xfff6d0, 0.95);
+    this.add.ellipse(200, 70, 140, 26, 0xffffff, 0.55);
+    this.add.ellipse(480, 50, 110, 22, 0xffffff, 0.5);
+
+    // terreno
+    const g = this.add.graphics();
+    SEGS.forEach(s=>{
+      const topo = s.t === 'b' ? s.floor : s.top;
+      g.fillStyle(0x6d4a26); g.fillRect(s.x1, topo, s.x2-s.x1, H-topo);
+      g.fillStyle(0x8a6335); g.fillRect(s.x1, topo, s.x2-s.x1, 6);
+      if (s.t === 'r'){ g.fillStyle(0x5c7f33); g.fillRect(s.x1, topo-4, s.x2-s.x1, 4); }
+    });
+
+    // colisores
+    const solids = this.physics.add.staticGroup();
+    SEGS.forEach(s=>{
+      const topo = s.t === 'b' ? s.floor : s.top;
+      const r = this.add.rectangle((s.x1+s.x2)/2, (topo+H)/2, s.x2-s.x1, H-topo, 0, 0);
+      this.physics.add.existing(r, true); solids.add(r);
+    });
+
+    // texturas
+    this.makeCapiTexture();
+    this.makeFishTexture();
+
+    // água (desenhada por frame)
+    this.waterG = this.add.graphics().setDepth(3);
+
+    // capi
+    this.capi = this.physics.add.sprite(80, 270, 'capi');
+    this.capi.body.setSize(44, 24).setOffset(6, 12);
+    this.capi.setCollideWorldBounds(true);
+    this.physics.add.collider(this.capi, solids);
+
+    // peixes: 2 por poça
+    this.fishes = [];
+    [[340,380],[400,380],[540,388],[590,388],[730,382],[770,382]].forEach(([x,y],i)=>{
+      const f = this.add.image(x, y, 'fish').setDepth(2);
+      f.follow = false; f.done = false; f.idx = i;
+      f.wx = x; f.nextW = 0;
+      this.fishes.push(f);
+    });
+
+    // HUD
+    this.savedText = this.add.text(14, 12, 'Peixes no canal: 0/6',
+      {fontFamily:'Georgia', fontSize:'17px', color:'#1d3557', fontStyle:'bold'}).setDepth(10);
+    this.phaseText = this.add.text(W/2, 16, '', {fontFamily:'Georgia', fontSize:'19px',
+      color:'#1d3557', fontStyle:'bold', backgroundColor:'#ffffff88', padding:{x:10,y:3}})
+      .setOrigin(0.5,0).setDepth(10);
+    this.barBg = this.add.rectangle(W/2, 48, 300, 7, 0x00000033).setDepth(10);
+    this.bar   = this.add.rectangle(W/2-150, 48, 300, 7, 0x2e8ba8).setOrigin(0,0.5).setDepth(10);
+
+    // entrada
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('A,D,W,S,R');
+    this.buildTouchButtons();
+
+    this.showIntro();
+  }
+
+  makeCapiTexture(){
+    const c = this.make.graphics({add:false});
+    c.fillStyle(0x8a5a33); c.fillRoundedRect(2, 12, 46, 24, 11);
+    c.fillRoundedRect(36, 4, 22, 20, 9);
+    c.fillStyle(0x6e4523);
+    c.fillRoundedRect(50, 8, 9, 8, 3);
+    c.fillCircle(40, 4, 4);
+    c.fillRect(8, 34, 7, 6); c.fillRect(24, 34, 7, 6); c.fillRect(38, 34, 7, 6);
+    c.fillStyle(0x1d130b); c.fillCircle(45, 12, 2.4); c.fillCircle(56, 12, 1.6);
+    c.generateTexture('capi', 62, 42); c.destroy();
+  }
+
+  makeFishTexture(){
+    const f = this.make.graphics({add:false});
+    f.fillStyle(0xe8873c); f.fillEllipse(11, 6, 15, 9);
+    f.fillTriangle(17, 6, 23, 1, 23, 11);
+    f.fillStyle(0x1d130b); f.fillCircle(6, 5, 1.4);
+    f.generateTexture('fish', 24, 12); f.destroy();
+  }
+
+  buildTouchButtons(){
+    const mk = (x, y, label, flag)=>{
+      const b = this.add.circle(x, y, 28, 0xffffff, 0.22).setDepth(20).setInteractive();
+      this.add.text(x, y, label, {fontSize:'24px', color:'#1d3557aa'}).setOrigin(0.5).setDepth(21);
+      b.on('pointerdown', ()=> touch[flag]=true);
+      b.on('pointerup',   ()=> touch[flag]=false);
+      b.on('pointerout',  ()=> touch[flag]=false);
+    };
+    mk(50,  H-42, '◀', 'left');
+    mk(120, H-42, '▶', 'right');
+    mk(W-50, H-78, '▲', 'up');
+    mk(W-50, H-24, '▼', 'down');
+  }
+
+  // ---------- intro / fases ----------
+  showIntro(){
+    const ov = this.add.rectangle(W/2, H/2, W, H, 0x102030, 0.82).setDepth(40);
+    const t1 = this.add.text(W/2, 110, 'CHEIA E VAZANTE', {fontFamily:'Georgia', fontSize:'34px',
+      color:'#ffe9c2', fontStyle:'bold'}).setOrigin(0.5).setDepth(41);
+    const t2 = this.add.text(W/2, 185,
+      '"Ei, novata! Sou o Tuiuiú. Aqui no Pantanal a água manda:\nsobe, desce, sobe de novo. É o pulso do lugar."',
+      {fontFamily:'Georgia', fontSize:'18px', color:'#ffffff', align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(41);
+    const t3 = this.add.text(W/2, 262,
+      '"Quando a água desce, tem peixe que fica preso nas poças.\nNa CHEIA, encoste neles e guie até o canal fundo, à esquerda —\nantes que as poças sequem de vez."',
+      {fontFamily:'Georgia', fontSize:'18px', color:'#8fd0e8', align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(41);
+    const go = this.add.text(W/2, 360, '▶ começar', {fontFamily:'Georgia', fontSize:'20px',
+      color:'#ffffff', backgroundColor:'#2e8ba8', padding:{x:18,y:9}}).setOrigin(0.5).setDepth(41).setInteractive();
+    go.on('pointerdown', ()=>{
+      [ov,t1,t2,t3,go].forEach(o=>o.destroy());
+      this.started = true;
+      this.runSchedule();
+    });
+  }
+
+  setLevels(targets, dur){
+    this.tweens.add({targets:this.lv, 0:targets[0], 1:targets[1], 2:targets[2], 3:targets[3],
+      duration:dur, ease:'Sine.easeInOut'});
+  }
+
+  setPhase(label, color, dur){
+    this.phaseText.setText(label).setColor(color);
+    this.bar.scaleX = 1;
+    this.tweens.add({targets:this.bar, scaleX:0, duration:dur, ease:'Linear'});
+  }
+
+  runSchedule(){
+    const t = this.time;
+    const v1 = [372, 372, 378, 368];
+    const v2 = [372, 390, 396, 386];
+    const dry = [380, 402, 408, 398];
+    const ch = [CHEIA, CHEIA, CHEIA, CHEIA];
+
+    this.setPhase('CHEIA — leve os peixes ao canal fundo!', '#1d6fa5', 16000);
+    t.delayedCall(16000, ()=>{ this.setLevels(v1, 3000);
+      this.setPhase('VAZANTE — as poças estão baixando...', '#a4551e', 14000); });
+    t.delayedCall(30000, ()=>{ this.setLevels(ch, 3000);
+      this.setPhase('CHEIA — agora! Leve os peixes ao canal!', '#1d6fa5', 16000); });
+    t.delayedCall(46000, ()=>{ this.setLevels(v2, 3000);
+      this.setPhase('VAZANTE — as poças estão quase secas!', '#a4551e', 14000); });
+    t.delayedCall(60000, ()=>{ this.setLevels(ch, 3000);
+      this.setPhase('ÚLTIMA CHEIA — todos ao canal!', '#1d6fa5', 16000); });
+    t.delayedCall(76000, ()=>{ this.setLevels(dry, 4000);
+      this.setPhase('SECA — as poças se foram.', '#8a3a1e', 6000); });
+    t.delayedCall(82000, ()=> this.results());
+  }
+
+  results(){
+    this.over = true;
+    this.add.rectangle(W/2, H/2, W, H, 0x102030, 0.85).setDepth(40);
+    this.add.text(W/2, H/2-84, 'FIM DO CICLO', {fontFamily:'Georgia', fontSize:'30px',
+      color:'#ffe9c2', fontStyle:'bold'}).setOrigin(0.5).setDepth(41);
+    this.add.text(W/2, H/2-30, `Peixes salvos: ${this.saved} de 6`,
+      {fontFamily:'Georgia', fontSize:'24px', color:'#8fd0e8'}).setOrigin(0.5).setDepth(41);
+    const msg = this.saved === 6
+      ? '"Todos! Você já entende o pulso do Pantanal\nmelhor que muito bicho daqui." — Tuiuiú'
+      : '"No Pantanal, a seca sempre cobra um preço. Mas quem\naprende o ritmo da água salva mais na próxima." — Tuiuiú';
+    this.add.text(W/2, H/2+32, msg, {fontFamily:'Georgia', fontSize:'17px', color:'#ffffff',
+      align:'center', lineSpacing:6}).setOrigin(0.5).setDepth(41);
+    const again = this.add.text(W/2, H/2+100, '↻ jogar de novo (R)', {fontFamily:'Georgia',
+      fontSize:'16px', color:'#ffffff', backgroundColor:'#2e8ba8', padding:{x:14,y:8}})
+      .setOrigin(0.5).setDepth(41).setInteractive();
+    again.on('pointerdown', ()=> this.scene.restart());
+  }
+
+  // ---------- água ----------
+  drawWater(timeNow){
+    const g = this.waterG; g.clear();
+    const t = timeNow/280;
+    for (let x = 0; x < W; x += 6){
+      const lvl = this.levelAt(x+3), fl = this.floorAt(x+3);
+      if (lvl === Infinity || lvl >= fl-1) continue;
+      const y = lvl + Math.sin(t + x*0.06)*2 + Math.sin(t*1.6 + x*0.11)*1;
+      g.fillStyle(0x1c5f7a, 0.82); g.fillRect(x, y, 6, fl - y);
+      g.fillStyle(0x3fa3c9, 0.5);  g.fillRect(x, y, 6, Math.min(12, fl - y));
+      g.fillStyle(0xcdeefb, 0.8);  g.fillRect(x, y, 6, 2);
+    }
+  }
+
+  // ---------- peixes ----------
+  updateFishes(time, dt){
+    const c = this.capi;
+    const capiInWater = this.waterAt(c.x) && c.y > this.levelAt(c.x) - 6;
+
+    this.fishes.forEach(f=>{
+      if (f.done) return;
+
+      const lvl = this.levelAt(f.x), fl = this.floorAt(f.x);
+
+      // poça secou com peixe dentro
+      if (lvl === Infinity || fl - lvl < 9){
+        f.done = true; this.lost++;
+        this.tweens.add({targets:f, angle:90, alpha:0, y:f.y+8, duration:900});
+        return;
+      }
+
+      // começa a seguir se a capi encostar (na água)
+      if (!f.follow && capiInWater &&
+          Phaser.Math.Distance.Between(f.x, f.y, c.x, c.y) < 46){
+        f.follow = true;
+        const p = this.add.circle(f.x, f.y, 6, 0xffffff, 0.9).setDepth(5);
+        this.tweens.add({targets:p, scale:3, alpha:0, duration:400, onComplete:()=>p.destroy()});
+      }
+
+      let tx, ty;
+      if (f.follow){
+        tx = c.x + (c.flipX ? 34 : -34) + (f.idx % 3) * 12;
+        ty = c.y + ((f.idx % 2) ? 8 : -6);
+      } else {
+        if (time > f.nextW){ f.nextW = time + 1800 + Math.random()*1400;
+          f.wx = Phaser.Math.Clamp(f.x + Phaser.Math.Between(-70, 70), 10, W-10); }
+        tx = f.wx; ty = fl - 14;
+      }
+
+      // move em direção ao alvo, mas só por dentro da água
+      const sp = (f.follow ? 105 : 28) * dt;
+      const nx = f.x + Phaser.Math.Clamp(tx - f.x, -sp, sp);
+      if (this.waterAt(nx)) f.x = nx;                       // barranco exposto bloqueia
+      const nlvl = this.levelAt(f.x), nfl = this.floorAt(f.x);
+      const cy = f.y + Phaser.Math.Clamp(ty - f.y, -sp, sp);
+      f.y = Phaser.Math.Clamp(cy, nlvl + 7, nfl - 6);
+      f.setFlipX(tx < f.x);
+      f.setAngle(Math.sin(time/120 + f.idx)*7);
+
+      // chegou ao canal fundo = salvo
+      if (f.x < 210){
+        f.done = true; f.follow = false; this.saved++;
+        this.savedText.setText(`Peixes no canal: ${this.saved}/6`);
+        this.tweens.add({targets:f, x:30, y:420, alpha:0, duration:1100, ease:'Quad.easeIn'});
+      }
+    });
+  }
+
+  // ---------- loop ----------
+  update(time, delta){
+    if (this.keys.R.isDown){ this.scene.restart(); return; }
+    this.drawWater(time);
+    if (!this.started || this.over) return;
+
+    const dt = delta/1000;
+    this.updateFishes(time, dt);
+
+    const c = this.capi, b = c.body;
+    const left  = this.cursors.left.isDown  || this.keys.A.isDown || touch.left;
+    const right = this.cursors.right.isDown || this.keys.D.isDown || touch.right;
+    const up    = this.cursors.up.isDown    || this.keys.W.isDown || touch.up;
+    const down  = this.cursors.down.isDown  || this.keys.S.isDown || touch.down;
+
+    const inWater = this.waterAt(c.x) && c.y > this.levelAt(c.x) - 6;
+
+    if (inWater){
+      b.setAllowGravity(false);
+      const surface = this.levelAt(c.x) - 8;
+      const targetVX = left ? -115 : right ? 115 : 0;
+      c.setVelocityX(Phaser.Math.Linear(b.velocity.x, targetVX, 0.10));
+      if (left) c.setFlipX(true); else if (right) c.setFlipX(false);
+      if (up)        c.setVelocityY(Math.max(b.velocity.y - 10, -120));
+      else if (down) c.setVelocityY(Math.min(b.velocity.y + 10, 120));
+      else           c.setVelocityY(Phaser.Math.Clamp((surface - c.y) * 1.6, -55, 55));
+      const tilt = Phaser.Math.Clamp(b.velocity.y * 0.22, -24, 24);
+      c.setAngle(Phaser.Math.Linear(c.angle, c.flipX ? -tilt : tilt, 0.15));
+      if (c.y > this.levelAt(c.x) + 14 && (left||right||up||down) && time > this.nextTrail){
+        this.nextTrail = time + 140;
+        const bb = this.add.circle(c.x + (c.flipX ? 24 : -24), c.y, 2, 0xd9f2fb, 0.7).setDepth(3);
+        this.tweens.add({targets:bb, y:bb.y-14, alpha:0, duration:600, onComplete:()=>bb.destroy()});
+      }
+    } else {
+      b.setAllowGravity(true);
+      c.setAngle(Phaser.Math.Linear(c.angle, 0, 0.2));
+      const speed = 160;
+      if (left)      { c.setVelocityX(-speed); c.setFlipX(true); }
+      else if (right){ c.setVelocityX(speed);  c.setFlipX(false); }
+      else             c.setVelocityX(0);
+      if (up && b.blocked.down) c.setVelocityY(-280);
+    }
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: W, height: H,
+  backgroundColor: '#bfe3f2',
+  physics: { default: 'arcade', arcade: { gravity: { y: 800 }, debug: false } },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: CheiaVazante
+});
+</script>
+</body>
+</html>

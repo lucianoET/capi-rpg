@@ -163,7 +163,7 @@ export function run(ch) {
   }
   const wGeo = new THREE.PlaneGeometry(N + 60, N + 60, 80, 80); wGeo.rotateX(-Math.PI / 2);
   const water = new THREE.Mesh(wGeo, new THREE.MeshPhongMaterial({ color: ch.water.color, transparent: true, opacity: .74, shininess: 80, specular: 0x99ddff, flatShading: true, depthWrite: false }));
-  water.position.set(N / 2, ch.water.base, N / 2); water.renderOrder = 2; scene.add(water);
+  water.position.set(N / 2, ch.water.base, N / 2); water.renderOrder = 2; water.visible = !ch.water.none; scene.add(water);
   const wBase = wGeo.attributes.position.array.slice();
   const clouds = new THREE.Group(); scene.add(clouds);
   {
@@ -314,6 +314,8 @@ export function run(ch) {
       const n = S.pistas.filter(Boolean).length;
       toast(`Pista do bando: ${ch.pistas.desc[p.pista]} (${n}/3)`, 2600); addXP(50);
       if (n === 3) setTimeout(win, 2200);
+    } else if (ch.onPick?.(p, ctx)) {
+      // o capítulo cuidou da coleta
     } else {
       if (!addItem(p.type)) return;
       p.alive = false; p.m.visible = false; p.respawn = p.quest ? 0 : tWorld + 90;
@@ -412,14 +414,17 @@ export function run(ch) {
     wlPrev = WL; WL = ch.water.base + ch.water.amp * Math.sin(tWorld * Math.PI * 2 / ch.water.period) + (ctx.wlExtra || 0);
     water.position.y = WL;
     Object.assign(ctx, { WL, wlPrev, tWorld, dayT, dt });
+    const wlAt = (x, z) => ch.waterAt ? ch.waterAt(x, z, ctx) : WL;
+    const PW = wlAt(P.pos.x, P.pos.z);
 
     // movimento
     const mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     let dx = fx * mz + rx * mx, dz = fz * mz + rz * mx; const dl = Math.hypot(dx, dz);
     const g = maxGround(P.pos.x, P.pos.z);
-    P.swim = WL - g > .55 && P.pos.y < WL - .15;
+    P.swim = PW - g > .55 && P.pos.y < PW - .15;
     const running = keys.ShiftLeft || keys.ShiftRight;
+    P.correndo = running && dl > 0;
     const spd = (P.swim ? (has(2) ? 3.3 : 2.6) : running ? 6.2 : 3.6) * (ch.speedMul?.(ctx) ?? 1);
     if (dl > 0) {
       dx /= dl; dz /= dl;
@@ -429,11 +434,11 @@ export function run(ch) {
       const ty = Math.atan2(dx, dz); let d = ty - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 12);
     }
     if (P.swim) {
-      const ty = WL - .5;
+      const ty = PW - .5;
       if (keys.KeyC) P.vy = lerp(P.vy, -2.6, dt * 5);
       else if (keys.Space) P.vy = lerp(P.vy, 3.2, dt * 6);
       else { P.vy += (ty - P.pos.y) * 7 * dt; P.vy *= 1 - 2.5 * dt; }
-      if (jumpPressed && P.pos.y > WL - .8) P.vy = 6.2;
+      if (jumpPressed && P.pos.y > PW - .8) P.vy = 6.2;
     } else {
       P.vy -= 22 * dt;
       if (jumpPressed && P.onGround) P.vy = 7.6;
@@ -442,10 +447,10 @@ export function run(ch) {
     P.pos.y += P.vy * dt;
     const g2 = maxGround(P.pos.x, P.pos.z);
     if (P.pos.y <= g2) { if (g2 - P.pos.y < .65 || P.vy <= 0) { P.pos.y = g2; P.vy = Math.max(0, P.vy); } P.onGround = true; } else P.onGround = false;
-    P.wet = WL - g > .3; // pisando em água rasa ou nadando
+    P.wet = PW - g > .3; // pisando em água rasa ou nadando
 
     // stats
-    P.under = WL > P.pos.y + .95;
+    P.under = PW > P.pos.y + .95;
     if (P.under) { S.fol -= dt * (has(2) ? 6 : 12); if (S.fol <= 0) { S.fol = 0; hurt(dt * 10); } }
     else S.fol = Math.min(100, S.fol + dt * 30);
     S.fome = Math.max(0, S.fome - dt * .3);
@@ -461,7 +466,7 @@ export function run(ch) {
     if (O) {
       const night = dayT > .55 && dayT < .95;
       const dO = Math.hypot(P.pos.x - O.pos.x, P.pos.z - O.pos.z);
-      const safe = P.swim || WL - g > .3;
+      const safe = P.swim || PW - g > .3;
       if (O.state !== 'chase' && dO < 11 && !safe) { O.state = 'chase'; if (tWorld > warnPred) { toast(pred.warn, 2000); warnPred = tWorld + 8; } }
       if (O.state === 'chase' && (dO > 18 || safe || O.pos.distanceTo(tmpV.set(O.home.x, O.pos.y, O.home.z)) > 30)) O.state = 'wander';
       O.t -= dt; O.cd -= dt;
@@ -488,7 +493,7 @@ export function run(ch) {
     for (const p of pickups) {
       if (!p.alive) { if (p.respawn && tWorld > p.respawn) { p.alive = true; p.m.visible = true; } continue; }
       const t = tWorld + p.t0;
-      if (p.float) { const gg = groundAt(p.x, p.z); p.m.position.y = Math.max(gg, WL) + Math.sin(t * 2) * .04; }
+      if (p.float) { const gg = groundAt(p.x, p.z); p.m.position.y = Math.max(gg, wlAt(p.x, p.z)) + Math.sin(t * 2) * .04; }
       if (p.type === 'pista') {
         p.m.userData.spin.rotation.y = t; p.m.userData.spin.position.y = .9 + Math.sin(t * 2) * .12;
         p.beamT = Math.max(0, (p.beamT || 0) - dt); p.m.userData.beam.visible = p.beamT > 0;
@@ -536,7 +541,7 @@ export function run(ch) {
     hemi.intensity = lerp(.35, .95, day);
     const sky = scene.background; sky.copy(SKY.night).lerp(SKY.day, day).lerp(SKY.dusk, warm * day * .55);
     if (ctx.haze) sky.lerp(SKY.smoke || SKY.dusk, ctx.haze); // fumaça de queimada
-    const uw = camera.position.y < WL;
+    const uw = camera.position.y < wlAt(camera.position.x, camera.position.z);
     $('uw').style.display = uw ? 'block' : 'none';
     if (uw) { scene.fog.color.copy(SKY.water); scene.fog.near = 1; scene.fog.far = 22; }
     else { scene.fog.color.copy(sky); scene.fog.near = (ch.fog?.[0] ?? 35) - (ctx.haze || 0) * 20; scene.fog.far = (ch.fog?.[1] ?? 115) - (ctx.haze || 0) * 50; }
@@ -552,7 +557,7 @@ export function run(ch) {
     $('hurt').style.boxShadow = `inset 0 0 ${hurtT > 0 ? 140 : 0}px rgba(200,20,10,${hurtT > 0 ? .7 : 0})`;
     $('top').textContent = `${periodo()} · ${ch.topText(ctx)}${P.under ? ' · submersa' : ''}`;
     const it = !dialogOpen && nearestInteract();
-    if (it) { $('prompt').style.display = 'block'; $('prompt').innerHTML = `<kbd>E</kbd> ${it.npc ? 'falar com ' + it.npc.name : it.p.type === 'pista' ? 'farejar pista' : 'pegar ' + ITEMS[it.p.type].n.toLowerCase()}`; }
+    if (it) { $('prompt').style.display = 'block'; $('prompt').innerHTML = `<kbd>E</kbd> ${it.npc ? 'falar com ' + it.npc.name : it.p.type === 'pista' ? 'farejar pista' : (ITEMS[it.p.type].verbo || 'pegar ' + ITEMS[it.p.type].n.toLowerCase())}`; }
     else $('prompt').style.display = 'none';
     const left = pickups.filter(p => p.pista !== undefined && p.alive);
     if (has(3) && left.length) {

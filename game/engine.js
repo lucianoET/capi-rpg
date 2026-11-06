@@ -32,7 +32,7 @@ export function legs4(g, pts, w, h, c) {
 export function animLegs(legs, phase, amt) {
   legs.forEach((l, i) => { l.rotation.x = Math.sin(phase + (i % 2 ? Math.PI : 0)) * .7 * amt; });
 }
-function makeCapi() {
+export function makeCapi() {
   const g = new THREE.Group();
   box(g, .7, .55, 1.0, '#8b5a2b', 0, .58, 0);
   box(g, .72, .16, .86, '#74471f', 0, .86, -.04);
@@ -313,7 +313,7 @@ export function run(ch) {
       p.alive = false; p.m.visible = false; S.pistas[p.pista] = true;
       const n = S.pistas.filter(Boolean).length;
       toast(`Pista do bando: ${ch.pistas.desc[p.pista]} (${n}/3)`, 2600); addXP(50);
-      if (n === 3) setTimeout(win, 2200);
+      if (n === 3 && !ch.onPistasCompletas?.(ctx)) setTimeout(win, 2200);
     } else if (ch.onPick?.(p, ctx)) {
       // o capítulo cuidou da coleta
     } else {
@@ -330,12 +330,14 @@ export function run(ch) {
   }
 
   // ---- UI ----
-  if (ch.sede) $('rowSede').style.display = '';
+  if (ch.sede || ch.barra) $('rowSede').style.display = '';
+  if (ch.barra) { $('lSede').textContent = ch.barra.nome; $('bSede').style.background = ch.barra.cor; }
   for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'slot'; d.onclick = () => useSlot(i); $('inv').appendChild(d); }
   function setBar(id, tid, v, max) { $(id).style.width = clamp(v / max * 100, 0, 100) + '%'; $(tid).textContent = Math.ceil(v) + '/' + max; }
   function drawUI() {
     setBar('bVida', 'tVida', S.vida, S.vidaMax); setBar('bFol', 'tFol', S.fol, 100); setBar('bFome', 'tFome', S.fome, 100);
     if (ch.sede) setBar('bSede', 'tSede', S.sede, 100);
+    else if (ch.barra) setBar('bSede', 'tSede', ch.barra.get(ctx), 100);
     const lo = LV[S.level - 1], hi = LV[S.level] ?? LV[S.level - 1];
     $('bXp').style.width = (hi > lo ? (S.xp - lo) / (hi - lo) * 100 : 100) + '%'; $('tXp').textContent = S.level >= LV.length ? 'máx' : `${S.xp}/${hi}`;
     $('lvl').textContent = S.level;
@@ -389,7 +391,8 @@ export function run(ch) {
     const pr = loadProgress();
     localStorage.setItem(KEYP, JSON.stringify({ max: Math.max(pr.max || 1, ch.num + 1), level: Math.max(S.level, pr.level || 1), xp: Math.max(S.xp, pr.xp || 0), vidaMax: Math.max(S.vidaMax, pr.vidaMax || 100) }));
     const o = $('overlay'); o.style.display = 'flex';
-    $('ovSub').innerHTML = `${ch.winText}<br><br><b style="color:#ffd27a">CAPÍTULO ${ch.num + 1} · ${(nextCh?.nome || '').toUpperCase()}</b>${nextCh?.ready ? '' : ' — em breve'}`;
+    $('ovSub').innerHTML = nextCh ? `${ch.winText}<br><br><b style="color:#ffd27a">CAPÍTULO ${ch.num + 1} · ${nextCh.nome.toUpperCase()}</b>${nextCh.ready ? '' : ' — em breve'}`
+      : `${ch.winText}<br><br><b style="color:#ffd27a">FIM DA JORNADA</b><br><small>nível ${S.level} · ${CHAPTERS.length} biomas atravessados</small>`;
     o.querySelector('.ctl').style.display = 'none';
     $('ovBtns').innerHTML = '';
     if (nextCh?.ready) ovButton(`Ir para ${nextCh.nome}`, () => location.href = `?cap=${nextCh.id}`);
@@ -397,6 +400,7 @@ export function run(ch) {
     ovButton('Continuar explorando', () => { playing = true; o.style.display = 'none'; }, 1);
   }
 
+  ctx.win = win;
   ch.init?.(ctx);
   titleScreen();
 

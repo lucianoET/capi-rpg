@@ -34,7 +34,7 @@ Os sprites, tilesets e músicas ficam em `../Assets` (145 MB), fora deste reposi
 | 2 | Cerrado | jogável | sede, queimadas que se espalham; Capi molhada apaga o fogo |
 | 3 | Amazônia | jogável | correnteza do rio, troncos que carregam a Capi, sucuri no igapó, chuva que enche o rio |
 | 4 | Caatinga | jogável | sede forte (pior ao meio-dia, menor na sombra), cacimbas que secam, mandacaru e umbu, serra para escalar, cascavéis, redemoinhos |
-| 5 | Mata Atlântica | planejado | estrada com carros |
+| 5 | Mata Atlântica | jogável | estrada com carros, passagem de fauna sob a ponte, plantar mudas para ligar a mata, ponte de cordas dos micos, cachoeira |
 | 6 | Pampa | planejado | geada, reencontro com o bando |
 
 Novo capítulo: criar `game/chapters/<id>.js` seguindo `cerrado.js` e marcar `ready: true` em `chapters/index.js`.

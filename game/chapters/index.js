@@ -4,6 +4,6 @@ export const CHAPTERS = [
   { id: 'cerrado', num: 2, nome: 'Cerrado', regiao: 'Planalto Central', lema: 'fogo e veredas', cor: '#c9832e', x: 50, y: 52, ready: true },
   { id: 'amazonia', num: 3, nome: 'Amazônia', regiao: 'Norte', lema: 'o rio que anda', cor: '#3f8a3a', x: 32, y: 30, ready: true },
   { id: 'caatinga', num: 4, nome: 'Caatinga', regiao: 'Nordeste', lema: 'a sede do sertão', cor: '#d8a23c', x: 74, y: 35, ready: true },
-  { id: 'mata', num: 5, nome: 'Mata Atlântica', regiao: 'Sudeste', lema: 'a mata e a estrada', cor: '#2f7d5a', x: 70, y: 64, ready: false },
+  { id: 'mata', num: 5, nome: 'Mata Atlântica', regiao: 'Sudeste', lema: 'a mata e a estrada', cor: '#2f7d5a', x: 70, y: 64, ready: true },
   { id: 'pampa', num: 6, nome: 'Pampa', regiao: 'Sul', lema: 'o reencontro', cor: '#7f9fb5', x: 48, y: 78, ready: false },
 ];

@@ -301,7 +301,7 @@ export function run(ch) {
 
   function nearestInteract() {
     let best = null, bd = 1e9;
-    for (const n of NPC) { const d = n.m.g.position.distanceTo(P.pos); if (d < 2.8 && d < bd) { bd = d; best = { npc: n }; } }
+    for (const n of NPC) { const d = n.m.g.position.distanceTo(P.pos); if (d < 2.8 && d - 1.4 < bd) { bd = d - 1.4; best = { npc: n }; } } // bicho tem prioridade sobre item no chão
     for (const p of pickups) { if (!p.alive) continue; const d = Math.hypot(p.m.position.x - P.pos.x, (p.m.position.y - P.pos.y) * .7, p.m.position.z - P.pos.z); if (d < 1.9 && d < bd) { bd = d; best = { p }; } }
     return best;
   }

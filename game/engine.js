@@ -401,14 +401,15 @@ export function run(ch) {
   // ---- update ----
   const tmpV = new THREE.Vector3(), camT = new THREE.Vector3().copy(P.pos);
   const sunDay = new THREE.Color('#fff0d0'), sunDusk = new THREE.Color('#ffb070'), moon = new THREE.Color('#8fa6ff');
-  const maxGround = (x, z) => { const r = .3; return Math.max(groundAt(x - r, z - r), groundAt(x + r, z - r), groundAt(x - r, z + r), groundAt(x + r, z + r)); };
+  const maxGround = (x, z) => { const r = .3; return Math.max(groundAt(x - r, z - r), groundAt(x + r, z - r), groundAt(x - r, z + r), groundAt(x + r, z + r), ch.platformAt?.(x, z, ctx) ?? -99); };
   const canStand = (x, z) => maxGround(x, z) <= P.pos.y + .6;
+  Object.assign(ctx, { canStand, maxGround, camera });
   let warnPred = 0;
 
   function update(dt) {
     tWorld += dt;
     dayT = (dayT + dt / 240) % 1;
-    wlPrev = WL; WL = ch.water.base + ch.water.amp * Math.sin(tWorld * Math.PI * 2 / ch.water.period);
+    wlPrev = WL; WL = ch.water.base + ch.water.amp * Math.sin(tWorld * Math.PI * 2 / ch.water.period) + (ctx.wlExtra || 0);
     water.position.y = WL;
     Object.assign(ctx, { WL, wlPrev, tWorld, dayT, dt });
 
@@ -538,7 +539,7 @@ export function run(ch) {
     const uw = camera.position.y < WL;
     $('uw').style.display = uw ? 'block' : 'none';
     if (uw) { scene.fog.color.copy(SKY.water); scene.fog.near = 1; scene.fog.far = 22; }
-    else { scene.fog.color.copy(sky); scene.fog.near = 35 - (ctx.haze || 0) * 20; scene.fog.far = 115 - (ctx.haze || 0) * 50; }
+    else { scene.fog.color.copy(sky); scene.fog.near = (ch.fog?.[0] ?? 35) - (ctx.haze || 0) * 20; scene.fog.far = (ch.fog?.[1] ?? 115) - (ctx.haze || 0) * 50; }
     clouds.position.x = ((tWorld * .8) % (N + 80));
 
     // água

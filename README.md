@@ -32,7 +32,7 @@ Os sprites, tilesets e músicas ficam em `../Assets` (145 MB), fora deste reposi
 |---|---|---|---|
 | 1 | Pantanal | jogável | cheia e vazante, onça, piranhas |
 | 2 | Cerrado | jogável | sede, queimadas que se espalham; Capi molhada apaga o fogo |
-| 3 | Amazônia | planejado | correnteza, sucuri |
+| 3 | Amazônia | jogável | correnteza do rio, troncos que carregam a Capi, sucuri no igapó, chuva que enche o rio |
 | 4 | Caatinga | planejado | seca, água escassa |
 | 5 | Mata Atlântica | planejado | estrada com carros |
 | 6 | Pampa | planejado | geada, reencontro com o bando |

@@ -24,7 +24,7 @@ Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importm
 | `prototypes/` | Protótipos 2D antigos (Phaser), só para consulta |
 | `reference/moodboard/` | Fotos de referência de bancos de imagens. **Não usar no jogo**: não têm licença |
 
-Os sprites, tilesets e músicas ficam em `../Assets` (145 MB), fora deste repositório.
+Os sprites, tilesets e músicas ficam em `../capi-assets` (145 MB), fora deste repositório.
 
 ## Capítulos
 

@@ -1,4 +1,4 @@
-// Capítulo 6 · Pampa — o final: campos abertos, coxilhas, banhados, capões de mato e o reencontro com o bando.
+// Capítulo 6 · Pampa — campos abertos, coxilhas, banhados, capões de mato e o reencontro com o bando.
 // Mecânicas: calor do corpo (cai à noite, no vento e molhada; volta ao sol e no abrigo dos capões);
 // geada pinta o campo de branco à noite; minuano empurra; quero-queros defendem os ninhos;
 // corrida contra a ema; vigia noturna no alto da coxilha; o bando aparece no banhado grande.

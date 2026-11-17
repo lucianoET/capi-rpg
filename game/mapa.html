@@ -5,50 +5,80 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CAPI — mapa da jornada</title>
 <style>
-  html,body{margin:0;min-height:100%;background:#2a1d0e;font-family:Georgia,serif;color:#5a3416}
-  main{width:min(980px,calc((100vh - 170px) * 1.6),100% - 32px);margin:0 auto;padding:16px 0}
-  .perg{position:relative;background:#e8d9b0;border:4px solid rgba(138,99,53,.8);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 60px rgba(138,99,53,.25);aspect-ratio:16/10;overflow:hidden}
+  html,body{margin:0;min-height:100%;background:#f6efdc;font-family:Georgia,serif;color:#5a3416}
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:28px;align-items:start;max-width:1400px;margin:0 auto;padding:20px 24px;box-sizing:border-box}
+  .mapa{width:min(100%,calc((100vh - 40px) * 1.6));justify-self:end}
+  @media (max-width:900px){main{grid-template-columns:1fr;gap:16px;padding:14px 16px}.mapa{justify-self:center}}
+  .perg{position:relative;background:#e8d9b0;border:4px solid rgba(138,99,53,.8);border-radius:18px;box-shadow:0 6px 22px rgba(90,52,22,.22),inset 0 0 60px rgba(138,99,53,.25);aspect-ratio:16/10;overflow:hidden;container-type:inline-size;--no:clamp(24px,5.6cqw,46px)}
   .perg::after{content:"";position:absolute;inset:10px;border:1.5px solid rgba(138,99,53,.35);border-radius:12px;pointer-events:none}
-  h1{position:absolute;top:3%;left:0;right:0;text-align:center;margin:0;font-size:clamp(18px,3vw,28px);letter-spacing:.08em}
-  .lema{position:absolute;top:9.5%;left:0;right:0;text-align:center;font-style:italic;color:#8a6335;font-size:clamp(12px,1.6vw,15px)}
+  h1{position:absolute;top:4.5%;right:4%;text-align:right;margin:0;font-size:clamp(13px,3.1cqw,25px);letter-spacing:.08em;z-index:2}
+  .lema{position:absolute;top:11%;right:4%;text-align:right;font-style:italic;color:#8a6335;font-size:clamp(9px,1.75cqw,14px);z-index:2}
   svg{position:absolute;inset:0;width:100%;height:100%}
-  .no{position:absolute;transform:translate(-50%,-50%);width:clamp(46px,7vw,68px);height:clamp(46px,7vw,68px);border-radius:50%;border:3px solid rgba(90,52,22,.9);font:bold clamp(18px,2.6vw,26px) Georgia,serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;padding:0}
+  .reg{transition:filter .3s}
+  .reg.bloq{filter:grayscale(.9) opacity(.5)}
+  .no{position:absolute;transform:translate(-50%,-50%);width:var(--no);height:var(--no);border-radius:50%;border:3px solid rgba(90,52,22,.9);box-shadow:0 3px 8px rgba(60,35,10,.45);font:bold calc(var(--no) * .44) Georgia,serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;padding:0}
   .no:hover,.no:focus-visible{transform:translate(-50%,-50%) scale(1.1);outline:none;box-shadow:0 0 0 4px rgba(255,210,122,.8)}
   .no:active{transform:translate(-50%,-50%) scale(.96)}
   .no.bloq{background:#b0a284 !important;color:#7a6a4d}
-  .no.feito::after{content:"✓";position:absolute;right:-6px;top:-6px;background:#4c8a2e;color:#fff;border-radius:50%;width:22px;height:22px;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #e8d9b0}
+  .no.feito::after{content:"✓";position:absolute;right:-7px;top:-7px;background:#4c8a2e;color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #e8d9b0}
   .no.atual{animation:pulso 1.6s ease-out infinite}
   @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,210,122,.9)}100%{box-shadow:0 0 0 18px rgba(255,210,122,0)}}
-  .nome{position:absolute;transform:translateX(-50%);font-size:clamp(11px,1.5vw,14px);font-weight:bold;white-space:nowrap;text-align:center;pointer-events:none}
+  .nome{position:absolute;transform:translateX(-50%);font-size:clamp(9px,1.6cqw,13px);font-weight:bold;white-space:nowrap;text-align:center;pointer-events:none;background:rgba(232,217,176,.86);border:1px solid rgba(138,99,53,.45);border-radius:7px;padding:1px 7px 2px;line-height:1.2}
   .nome small{display:block;font-weight:normal;color:#8a6335;font-size:.85em}
+  @container (max-width:640px){.nome small{display:none}.nome{padding:0 5px 1px}.no{border-width:2px}.no.feito::after{width:13px;height:13px;font-size:9px;right:-5px;top:-5px;border-width:1px}.capi{scale:.7;transform-origin:50% 100%}}
   .capi{position:absolute;transform:translate(-50%,-100%);width:40px;height:28px;pointer-events:none;animation:pula 1.8s ease-in-out infinite;transition:left .6s,top .6s}
   .capi i{position:absolute;background:#8a5a33;border-radius:6px}
   @keyframes pula{50%{margin-top:-5px}}
-  #painel{margin:12px auto 0;width:min(460px,100%);box-sizing:border-box;background:rgba(58,35,14,.93);color:#fff6e0;border-radius:12px;padding:14px 18px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-  #painel h2{margin:0 0 2px;font-weight:normal;color:#ffd27a;font-size:20px}
-  #painel p{margin:4px 0 10px;font-size:14px;opacity:.9}
-  button.b{font-family:inherit;font-size:15px;background:#2e8ba8;color:#fff;border:0;border-radius:8px;padding:9px 18px;margin:0 4px;cursor:pointer;transition:background .15s}
+  #painel{color:#4a2c12;padding-top:6px}
+  #painel h2{margin:0;font-weight:normal;font-size:clamp(24px,2.4vw,30px);line-height:1.15;padding-left:12px;border-left:6px solid var(--cor,#8a6335)}
+  #painel .sub{margin:4px 0 0 18px;font-style:italic;color:#8a6335;font-size:15px}
+  #painel .st{margin:14px 0 10px;font-size:15px}
+  #painel .resumo{margin:18px 0 12px;font-size:16px;line-height:1.5}
+  #painel dl{margin:0;font-size:14.5px;line-height:1.45}
+  #painel dt{margin-top:10px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a6335}
+  #painel dd{margin:1px 0 0}
+  #painel .sabia{margin:16px 0 0;padding:2px 0 2px 12px;border-left:3px solid #e9a23b;font-size:14.5px;line-height:1.45}
+  #painel .sabia b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b06a12;font-weight:normal}
+  #painel .cuidar{margin:12px 0 0;padding:2px 0 2px 12px;border-left:3px solid #4c8a2e;font-size:14.5px;line-height:1.45}
+  #painel .cuidar b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#3f7426;font-weight:normal}
+  #painel h3{margin:20px 0 4px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a6335;font-weight:normal;border-top:1px solid #dccfa9;padding-top:14px}
+  #painel dl+dl{margin-top:0}
+  #painel .gloss dt{text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:bold;color:#4a2c12;margin-top:6px}
+  #painel .quiz{border:0;margin:8px 0 14px;padding:0;min-width:0}
+  #painel .quiz legend{padding:0;font-size:15px;line-height:1.4;margin-bottom:6px}
+  #painel .op{display:block;width:100%;text-align:left;margin:5px 0 0;padding:9px 12px;min-height:40px;font:inherit;font-size:14.5px;line-height:1.3;color:#4a2c12;background:#fffaf0;border:1.5px solid #cdbb8c;border-radius:9px;cursor:pointer;transition:background .15s,border-color .15s,transform .08s}
+  #painel .op:hover:not(:disabled),#painel .op:focus-visible{background:#fdf0cf;border-color:#b08a45;outline:none}
+  #painel .op:active:not(:disabled){transform:scale(.985)}
+  #painel .op:disabled{cursor:default;opacity:.62}
+  #painel .op.certa{background:#dcefd0;border-color:#4c8a2e;color:#234d12;opacity:1}
+  #painel .op.certa::before{content:"✓ "}
+  #painel .op.errada{background:#f6ddd3;border-color:#b5533a;color:#7a2a17;opacity:1}
+  #painel .op.errada::before{content:"✗ "}
+  #painel .exp{margin:7px 0 0;font-size:14px;line-height:1.4;color:#3f7426}
+  button.b{font-family:inherit;font-size:16px;background:#2e8ba8;color:#fff;border:0;border-radius:8px;padding:10px 22px;margin:0;cursor:pointer;transition:background .15s}
   button.b:hover{background:#3db3d8}button.b:active{transform:translateY(1px)}
-  button.b:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+  button.b:focus-visible{outline:2px solid #b06a12;outline-offset:2px}
   button.b.sec{background:#6b3f1a}button.b.sec:hover{background:#8a5426}
   button.b:disabled{background:#6d6455;cursor:default;opacity:.7}
-  .voltar{display:block;text-align:center;margin-top:10px;color:#e8d9b0;font-size:14px}
+  .voltar{display:inline-block;margin-top:20px;color:#8a6335;font-size:14px}
+  .voltar:hover{color:#5a3416}
 </style>
 </head>
 <body>
 <main>
-  <div class="perg" id="perg">
+  <div class="mapa"><div class="perg" id="perg">
     <h1>A JORNADA DA CAPI</h1>
     <div class="lema">um Brasil inteiro entre ela e o seu bando</div>
-    <svg id="trilha" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <svg id="trilha" viewBox="0 0 1600 1000" aria-hidden="true"></svg>
     <div class="capi" id="capi" aria-hidden="true">
       <i style="left:0;top:9px;width:30px;height:16px"></i><i style="left:23px;top:3px;width:15px;height:13px;border-radius:5px"></i>
       <i style="left:4px;top:23px;width:5px;height:5px;background:#6e4523;border-radius:1px"></i><i style="left:19px;top:23px;width:5px;height:5px;background:#6e4523;border-radius:1px"></i>
       <i style="left:31px;top:6px;width:3px;height:3px;background:#1d130b;border-radius:50%"></i>
     </div>
   </div>
-  <div id="painel" role="status" aria-live="polite"></div>
-  <a class="voltar" href="../">← menu inicial</a>
+  </div>
+  <aside><div id="painel" role="status" aria-live="polite"></div>
+  <a class="voltar" href="../">← menu inicial</a></aside>
 </main>
 <script type="module">
 import { CHAPTERS } from './chapters/index.js';
@@ -57,22 +87,241 @@ const perg = document.getElementById('perg'), painel = document.getElementById('
 const aberto = c => c.num <= prog.max, feito = c => c.num < prog.max;
 const atual = CHAPTERS.find(c => c.num === Math.min(prog.max, CHAPTERS.length));
 
-// trilha pontilhada entre os capítulos
-document.getElementById('trilha').innerHTML = CHAPTERS.slice(1).map((b, i) => {
-  const a = CHAPTERS[i], mx = (a.x + b.x) / 2 + (i % 2 ? -6 : 6), my = (a.y + b.y) / 2 + (i % 2 ? 6 : -6);
-  return `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="${aberto(b) ? '#8a6335' : '#b8a27a'}" stroke-width=".5" stroke-dasharray="1.2 1.4" vector-effect="non-scaling-stroke" style="stroke-width:3px"/>`;
+// ---------- mapa do Brasil: contorno e biomas em lon/lat, projetados no pergaminho (1600×1000) ----------
+const ESC = 20.49, X0 = 398, Y0 = 120;
+const px = ([lon, lat]) => [X0 + (lon + 74) * ESC, Y0 + (5.3 - lat) * ESC];
+const poly = pts => pts.map(px);
+const d = pp => 'M' + pp.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
+const linha = pts => 'M' + poly(pts).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+const dentro = (pp, x, y) => { let c = false; for (let i = 0, j = pp.length - 1; i < pp.length; j = i++) { const [xi, yi] = pp[i], [xj, yj] = pp[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const BR = poly([[-51.6, 4.4], [-52.6, 2.5], [-54.6, 2.3], [-56, 1.9], [-57.3, 1.9], [-58.8, 1.2], [-59.8, 1.4], [-59.7, 2.4], [-59.9, 4.5], [-60.2, 5.2], [-60.8, 5.1], [-61.4, 4.4], [-62.8, 4], [-64.6, 4.1], [-64, 2.5], [-63.4, 2.2], [-65.5, .7], [-66.9, 1.2], [-67.1, 1.7], [-69.8, 1.7], [-69.9, 1.1], [-69.2, .6], [-70, .5], [-70.05, -.2], [-69.4, -1.1], [-69.9, -4.2], [-72.9, -5.2], [-73.8, -7.3], [-74, -7.5], [-73.2, -9.4], [-72.2, -10], [-70.6, -9.5], [-70.6, -11], [-69.6, -10.95], [-68, -10.7], [-66.6, -9.9], [-65.3, -9.8], [-65.4, -11.7], [-64.4, -12.5], [-62.8, -13], [-61.8, -13.5], [-60.5, -13.8], [-60.1, -16.3], [-58.4, -16.3], [-58.3, -17.3], [-57.5, -18], [-57.8, -19], [-58.2, -19.8], [-57.9, -22.1], [-56.2, -22.3], [-55.6, -22.6], [-55.4, -24], [-54.3, -24.1], [-54.6, -25.6], [-53.8, -25.7], [-53.7, -26.9], [-55.8, -28.2], [-57.6, -30.2], [-56, -30.8], [-55.6, -30.9], [-53.6, -32.6], [-53.4, -33.75], [-52.1, -32.2], [-50.2, -30.2], [-49.7, -29.3], [-48.6, -27.6], [-48.6, -25.9], [-48, -25.2], [-46.3, -24], [-44.7, -23.3], [-43.2, -23], [-42, -22.9], [-41, -21.9], [-40.3, -20.3], [-39.7, -18], [-39, -16.5], [-39, -14.8], [-38.5, -13], [-37.4, -11.5], [-36.4, -10.5], [-35.7, -9.7], [-34.9, -8], [-34.8, -7.1], [-35.2, -5.8], [-35.3, -5.2], [-37.3, -4.7], [-38.5, -3.7], [-40.5, -2.8], [-41.8, -2.9], [-44.3, -2.5], [-46, -1.1], [-48, -.7], [-48.5, -1.4], [-48.6, -.3], [-50.3, .3], [-49.9, 1.7], [-51, 3.9]]);
+// biomas na ordem de pintura (o último cobre os anteriores); o cerrado é o fundo
+const BIOMAS = [
+  { id: 'cerrado', cor: '#cdb85c', pp: BR },
+  { id: 'amazonia', cor: '#5f9c50', pp: poly([[-76, 7], [-44, 7], [-44, -1.5], [-45.6, -4.6], [-47.8, -8.2], [-50.5, -11.2], [-54, -12.8], [-57, -14.8], [-60.5, -15.6], [-62, -17], [-76, -17]]) },
+  { id: 'caatinga', cor: '#e8c486', pp: poly([[-42.3, -2], [-33, -3], [-33, -10], [-36.6, -10.2], [-38.6, -11.6], [-39.9, -14.4], [-42.4, -16], [-44, -14], [-43.4, -10.6], [-45, -8], [-43.4, -5.4]]) },
+  { id: 'pantanal', cor: '#6fb8a6', pp: poly([[-58.7, -15.9], [-55.6, -16.2], [-54.8, -18.5], [-55.5, -21], [-57.4, -22.5], [-59.2, -20.2], [-59.2, -17]]) },
+  { id: 'pampa', cor: '#a8cb78', pp: poly([[-59, -28.3], [-54.6, -28.7], [-52, -29.9], [-49.6, -30.3], [-48.5, -35.5], [-59, -35.5]]) },
+  { id: 'mata', cor: '#3f9166', pp: poly([[-34, -5.2], [-35.9, -6], [-36.3, -9], [-37.9, -11], [-39.6, -13], [-40.6, -16], [-41.6, -18], [-43.6, -19.8], [-45.6, -21], [-47.6, -22], [-50, -22.5], [-52.6, -23.5], [-54.8, -25], [-54.2, -27], [-52.6, -28.6], [-51, -29.8], [-49.6, -30.3], [-47, -31], [-38, -25], [-32, -10]]) },
+];
+const cap = id => CHAPTERS.find(c => c.id === id);
+const bloq = id => aberto(cap(id)) ? '' : ' bloq';
+const biomaEm = (x, y) => { if (!dentro(BR, x, y)) return null; for (let i = BIOMAS.length - 1; i > 0; i--) if (dentro(BIOMAS[i].pp, x, y)) return BIOMAS[i].id; return 'cerrado'; };
+const NOS = CHAPTERS.map(c => [c.x * 16, c.y * 10]);
+let semente = 20261115; const rnd = () => (semente = (Math.imul(semente, 1664525) + 1013904223) >>> 0) / 4294967296;
+
+// desenhos de cada região: [símbolo, peso]
+const DES = {
+  amazonia: [['arv', 6], ['arv2', 4], ['arara', .35]],
+  cerrado: [['ipe', 3], ['cupim', 1.2], ['capim', 3], ['arvseca', 1.5]],
+  caatinga: [['cacto', 3], ['xique', 1.5], ['seco', 2.5], ['pedra', 1]],
+  mata: [['serra', 2], ['arv2', 3], ['arv', 2]],
+  pantanal: [['poca', 3], ['junco', 2], ['tuiuiu', .7]],
+  pampa: [['capim', 4], ['coxilha', 2], ['umbu', .5]],
+};
+const DENS = { amazonia: 34, cerrado: 44, caatinga: 38, mata: 30, pantanal: 26, pampa: 30 }; // distância mínima entre desenhos
+const itens = [];
+for (let t = 0; t < 9000; t++) {
+  const x = 380 + rnd() * 850, y = 110 + rnd() * 830, b = biomaEm(x, y);
+  if (!b || [[-9, 0], [9, 0], [0, -12], [0, 7]].some(([dx, dy]) => biomaEm(x + dx, y + dy) !== b)) continue;
+  if (NOS.some(([nx, ny]) => Math.hypot(nx - x, ny - y) < 44 || (Math.abs(nx - x) < 70 && y > ny && y < ny + 84))) continue;
+  if (itens.some(i => Math.hypot(i.x - x, i.y - y) < (i.b === b ? DENS[b] : 22))) continue;
+  const op = DES[b], tot = op.reduce((a, o) => a + o[1], 0); let r = rnd() * tot, s = op[0][0];
+  for (const [n, w] of op) { if ((r -= w) <= 0) { s = n; break; } }
+  itens.push({ x, y, b, s, k: .85 + rnd() * .4, f: rnd() < .5 ? -1 : 1 });
+}
+itens.sort((a, b) => a.y - b.y);
+// ondas do mar, fora do contorno
+const ondas = [];
+for (let t = 0; t < 1400 && ondas.length < 70; t++) {
+  const x = 60 + rnd() * 1480, y = 60 + rnd() * 890;
+  if (x < 830 && !(x > 560 && y > 870)) continue; // o oeste é terra dos vizinhos: sem ondas
+  if (x > 930 && y < 190) continue; // título
+  if ([[0, 0], [-34, 0], [34, 0], [0, -26], [0, 26]].some(([dx, dy]) => dentro(BR, x + dx, y + dy)) || (x < 1010 && y < 190)) continue;
+  if (ondas.some(o => Math.hypot(o[0] - x, o[1] - y) < 64) || NOS.some(([nx, ny]) => Math.hypot(nx - x, ny - y) < 60)) continue;
+  ondas.push([x, y]);
+}
+const lit = cap('litoral'), [lx, ly] = [lit.x * 16, lit.y * 10];
+const usa = (s, x, y, k = 1, f = 1) => `<use href="#${s}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(k * f).toFixed(2)} ${k.toFixed(2)})"/>`;
+
+document.getElementById('trilha').innerHTML = `
+<defs>
+  <clipPath id="clipBR"><path d="${d(BR)}"/></clipPath>
+  <filter id="sombra" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
+  <pattern id="papel" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".9" fill="rgba(90,52,22,.10)"/><circle cx="7" cy="7" r=".7" fill="rgba(255,255,255,.14)"/></pattern>
+  <g id="arv"><rect x="-1.6" y="-3" width="3.2" height="8" fill="#6b4426"/><circle cx="-4" cy="-6" r="6" fill="#2f7a34"/><circle cx="4" cy="-6" r="6" fill="#3b8f3c"/><circle cx="0" cy="-11" r="6.5" fill="#4aa044"/></g>
+  <g id="arv2"><rect x="-1.4" y="-2" width="2.8" height="7" fill="#5c3a20"/><circle cx="0" cy="-8" r="7.5" fill="#2c6e3a"/><circle cx="-2.5" cy="-10" r="3.2" fill="#3f9150"/></g>
+  <g id="arara"><path d="M-7 0 q7 -9 14 0 q-7 -4 -14 0Z" fill="#d8322a"/><path d="M-2 -1 l-5 7 3 -1Z" fill="#2a66c8"/><circle cx="6" cy="-1.5" r="1" fill="#f2d24a"/></g>
+  <g id="ipe"><path d="M0 5 q-2 -5 1 -8 q2 -2 -1 -5" fill="none" stroke="#6b4426" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="0" cy="-10" rx="9" ry="5" fill="#f0c22c"/><ellipse cx="-3" cy="-12" rx="4" ry="2.4" fill="#f8dc5a"/></g>
+  <g id="arvseca"><path d="M0 5 v-7 M0 -2 l-5 -6 M0 -3 l5 -5 M-5 -8 l-2 -3 M5 -8 l1 -4" fill="none" stroke="#7a5230" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="0" cy="-10" rx="8" ry="3.4" fill="#8fa83c" opacity=".85"/></g>
+  <g id="cupim"><path d="M-5 5 q0 -13 5 -14 q5 1 5 14Z" fill="#a8683a"/><path d="M-1 -6 q3 2 2 9" fill="none" stroke="#7d4a26" stroke-width="1"/></g>
+  <g id="capim"><path d="M-5 4 q1 -7 -2 -10 M0 4 q0 -9 0 -12 M5 4 q-1 -7 3 -10" fill="none" stroke="#6f8f2e" stroke-width="1.7" stroke-linecap="round"/></g>
+  <g id="cacto"><path d="M0 6 v-18 M-6 -1 v-6 M-6 -1 h6 M6 -3 v-7 M6 -3 h-6" fill="none" stroke="#4e8a4a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="0" cy="-13.5" r="1.6" fill="#fff6e0"/></g>
+  <g id="xique"><path d="M-6 5 q0 -9 6 -9 q6 0 6 9Z" fill="#6a9a52"/><path d="M-3 -1 v-3 M0 -3 v-3 M3 -1 v-3" stroke="#d8c890" stroke-width="1"/></g>
+  <g id="seco"><path d="M0 5 v-5 l-5 -5 M0 0 l5 -6 M0 -1 l0 -6 M-5 -5 l-3 0 M5 -6 l3 -1" fill="none" stroke="#9a7448" stroke-width="1.5" stroke-linecap="round"/></g>
+  <g id="pedra"><path d="M-6 4 l2 -6 5 -2 5 4 1 4Z" fill="#b89a74" stroke="#8a6c4a" stroke-width=".8"/></g>
+  <g id="serra"><path d="M-15 6 l9 -16 5 7 4 -5 10 14Z" fill="#4f7f6a" stroke="#2f5a48" stroke-width="1" stroke-linejoin="round"/><path d="M-6 -10 l3 5 -3 1 -2 -2Z" fill="#7fae96"/></g>
+  <g id="poca"><ellipse cx="0" cy="2" rx="11" ry="4.6" fill="#3f93b8"/><path d="M-6 1 q3 -2 6 0 t6 0" fill="none" stroke="#bfe6f2" stroke-width="1"/></g>
+  <g id="junco"><path d="M-3 5 v-11 M1 5 v-14 M5 5 v-9" stroke="#4f7a3a" stroke-width="1.6" stroke-linecap="round"/><rect x="-.2" y="-11" width="2.4" height="5" rx="1.2" fill="#6b4426"/></g>
+  <g id="tuiuiu"><path d="M-1 6 v-7 M2 6 v-7" stroke="#2a2a2a" stroke-width="1.2"/><ellipse cx="0" cy="-4" rx="5.5" ry="3.8" fill="#f4f1ea" stroke="#8a8a8a" stroke-width=".5"/><path d="M4 -5 v-7" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/><path d="M4 -7.4 v1.6" stroke="#c8352b" stroke-width="2.6"/><path d="M4 -12 l6 2" stroke="#1b1b1b" stroke-width="1.6" stroke-linecap="round"/></g>
+  <g id="coxilha"><path d="M-14 3 q7 -9 14 -2 q6 -6 14 2" fill="none" stroke="#6f9a4a" stroke-width="1.8" stroke-linecap="round"/></g>
+  <g id="umbu"><rect x="-3" y="-3" width="6" height="8" rx="2" fill="#5a4030"/><ellipse cx="0" cy="-9" rx="13" ry="7" fill="#3f7a32"/><ellipse cx="-4" cy="-11" rx="6" ry="3" fill="#5a9a44"/></g>
+  <g id="onda"><path d="M-13 0 q3.3 -5 6.5 0 t6.5 0 t6.5 0 t6.5 0" fill="none" stroke="#6fa3ba" stroke-width="1.6" stroke-linecap="round"/></g>
+  <g id="ilha"><ellipse cx="0" cy="4" rx="17" ry="5.5" fill="#f0dfa0" stroke="#b89a5a" stroke-width="1"/><path d="M2 3 q-3 -9 1 -17" fill="none" stroke="#7a5a3a" stroke-width="2.2" stroke-linecap="round"/><path d="M3 -14 q-9 -5 -13 1 M3 -14 q8 -6 13 0 M3 -14 q-3 -9 -9 -8 M3 -14 q5 -8 10 -6" fill="none" stroke="#3f9a3e" stroke-width="2.4" stroke-linecap="round"/></g>
+  <g id="barco"><path d="M-10 2 h20 l-4 6 h-12Z" fill="#8a5a33"/><path d="M0 1 v-17 l10 14Z" fill="#fff6e0" stroke="#8a6335" stroke-width=".8"/><path d="M-1.5 1 v-13 l-7 12Z" fill="#f2e2b8" stroke="#8a6335" stroke-width=".8"/></g>
+</defs>
+<g class="reg${bloq('litoral')}">${ondas.map(([x, y]) => usa('onda', x, y, .9 + rnd() * .4)).join('')}
+  ${usa('ilha', lx + 62, ly - 26, 1.5)}${usa('barco', lx - 74, ly + 34, 1.25)}${usa('barco', 1330, 520, 1)}</g>
+<path d="${d(BR)}" fill="#3a230e" opacity=".45" filter="url(#sombra)" transform="translate(5 8)"/>
+<g clip-path="url(#clipBR)">
+  ${BIOMAS.map((b, i) => `<path class="reg${bloq(b.id)}" d="${d(b.pp)}" fill="${b.cor}"${i ? ' stroke="rgba(90,52,22,.4)" stroke-width="1.6" stroke-dasharray="5 5"' : ''}/>`).join('')}
+  <path d="${d(BR)}" fill="url(#papel)"/>
+  <g fill="none" stroke="#4f9cc0" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+    <path class="reg${bloq('amazonia')}" stroke-width="4.5" d="${linha([[-70, -4.2], [-67, -3.2], [-63.5, -3.8], [-60, -3.1], [-57, -2.4], [-54.5, -2.2], [-52, -1.2], [-49.8, -.3]])}"/>
+    <path class="reg${bloq('amazonia')}" stroke-width="2.6" d="${linha([[-67.5, 1], [-64, -.8], [-61.5, -2], [-60, -3.1]])} ${linha([[-64.8, -10.6], [-62.4, -7.6], [-60, -5], [-58.6, -3.2]])} ${linha([[-54.6, -11.5], [-55.2, -7], [-54.7, -2.4]])}"/>
+    <path class="reg${bloq('caatinga')}" stroke-width="2.4" d="${linha([[-45.5, -19.4], [-44.6, -16], [-43.6, -12], [-42, -9.6], [-39.2, -9], [-36.6, -10.3]])}"/>
+    <path class="reg${bloq('pantanal')}" stroke-width="2.6" d="${linha([[-57.2, -15.2], [-57.6, -17.4], [-57.2, -19.6], [-57.8, -22]])}"/>
+    <path class="reg${bloq('mata')}" stroke-width="2.4" d="${linha([[-47, -18.6], [-50.5, -20.4], [-52.8, -23], [-54.4, -25.4]])}"/>
+  </g>
+</g>
+<path d="${d(BR)}" fill="none" stroke="#5a3416" stroke-width="3.2" stroke-linejoin="round"/>
+${Object.keys(DES).map(b => `<g class="reg${bloq(b)}">${itens.filter(i => i.b === b).map(i => usa(i.s, i.x, i.y, i.k * 1.5, i.f)).join('')}</g>`).join('')}
+<g transform="translate(150 835)" opacity=".8">
+  <circle r="46" fill="none" stroke="#8a6335" stroke-width="1.5"/><circle r="38" fill="none" stroke="#8a6335" stroke-width=".8" stroke-dasharray="2 4"/>
+  <path d="M0 -42 L7 0 L0 42 L-7 0Z" fill="#8a6335"/><path d="M0 -42 L7 0 L0 0Z" fill="#5a3416"/><path d="M-42 0 L0 -6 L42 0 L0 6Z" fill="#b89a6a"/>
+  <text y="-52" text-anchor="middle" font-family="Georgia,serif" font-size="20" font-weight="bold" fill="#5a3416">N</text>
+</g>
+<text x="1360" y="640" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="24" letter-spacing="6" fill="#6f9cb0" opacity=".85">Oceano</text>
+<text x="1360" y="672" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="24" letter-spacing="6" fill="#6f9cb0" opacity=".85">Atlântico</text>
+` + CHAPTERS.slice(1).map((b, i) => {
+  const a = CHAPTERS[i], ax = a.x * 16, ay = a.y * 10, bx = b.x * 16, by = b.y * 10, mx = (ax + bx) / 2 + (i % 2 ? -50 : 50), my = (ay + by) / 2 + (i % 2 ? 36 : -36);
+  const p = `M${ax} ${ay} Q${mx} ${my} ${bx} ${by}`;
+  return `<path d="${p}" fill="none" stroke="rgba(232,217,176,.9)" stroke-width="8" stroke-linecap="round"/><path d="${p}" fill="none" stroke="${aberto(b) ? '#7a2e1a' : '#8a7a5a'}" stroke-width="3.2" stroke-dasharray="3 9" stroke-linecap="round"/>`;
 }).join('');
 
+// o que a Capi (e quem joga) aprende em cada região
+const INFO = {
+  pantanal: { resumo: 'A maior planície alagável contínua do mundo. Todo ano os rios transbordam e depois secam, e a vida segue esse pulso das águas.',
+    tamanho: 'cerca de 2% do Brasil', onde: 'Mato Grosso e Mato Grosso do Sul (segue pela Bolívia e pelo Paraguai)', clima: 'cheia no verão chuvoso, vazante no inverno seco',
+    bichos: 'onça-pintada, tuiuiú (a ave-símbolo), jacaré, ariranha, capivara', plantas: 'ipês, carandá, aguapé, capins que aguentam ficar debaixo d\'água',
+    sabia: 'Na cheia, os peixes se espalham pelos campos alagados. Na vazante, ficam presos em poças e viram banquete para as aves.', cuidar: 'Secas longas e queimadas são a maior ameaça. Fogo no Pantanal seco se espalha até por baixo da terra.' },
+  cerrado: { resumo: 'A savana com mais espécies do planeta e o "berço das águas" do Brasil: aqui nascem rios que correm para quase todo o país.',
+    tamanho: 'cerca de 24% do Brasil, o segundo maior bioma', onde: 'Planalto Central: Goiás, Tocantins, Distrito Federal e partes de mais nove estados', clima: 'metade do ano chove, a outra metade é seca',
+    bichos: 'lobo-guará, tamanduá-bandeira, ema, seriema, tatu-canastra', plantas: 'pequi, buriti, ipê-amarelo, árvores de tronco torto e casca grossa',
+    sabia: 'É uma "floresta de cabeça para baixo": as raízes são muito mais fundas que as copas, para buscar água na seca. A casca grossa protege do fogo.', cuidar: 'Já perdeu cerca de metade da vegetação original, trocada por lavouras e pastos.' },
+  amazonia: { resumo: 'A maior floresta tropical do mundo, cortada pelo rio com mais água do planeta.',
+    tamanho: 'cerca de 49% do Brasil, o maior bioma', onde: 'região Norte, mais partes de Mato Grosso e do Maranhão', clima: 'quente e úmido o ano inteiro, com muita chuva',
+    bichos: 'boto-cor-de-rosa, sucuri, preguiça, arara, onça-pintada, pirarucu', plantas: 'sumaúma, castanheira, açaí, vitória-régia',
+    sabia: 'As árvores devolvem tanta água para o ar que formam "rios voadores": nuvens que levam chuva para o Centro-Oeste, o Sudeste e o Sul.', cuidar: 'Desmatamento e queimadas. Sem floresta, chove menos também longe dali.' },
+  caatinga: { resumo: 'O único bioma que só existe no Brasil. O nome vem do tupi e quer dizer "mata branca": na seca, as plantas perdem as folhas e a paisagem fica clara.',
+    tamanho: 'cerca de 10% do Brasil', onde: 'interior do Nordeste e norte de Minas Gerais', clima: 'semiárido: quente, com pouca chuva e concentrada em poucos meses',
+    bichos: 'tatu-bola, asa-branca, ararinha-azul, mocó, cascavel', plantas: 'mandacaru, xique-xique, umbuzeiro, juazeiro',
+    sabia: 'O umbuzeiro guarda água em batatas nas raízes. Basta a primeira chuva e a mata inteira fica verde em poucos dias.', cuidar: 'Corte de lenha e solo sem proteção levam à desertificação: a terra vira quase deserto.' },
+  mata: { resumo: 'A floresta que acompanha o litoral, das serras até o mar. É uma das mais ricas em espécies do mundo e também uma das mais ameaçadas.',
+    tamanho: 'cobria cerca de 13% do Brasil', onde: 'faixa do litoral, do Nordeste ao Sul, com serras e planaltos', clima: 'úmido, com chuva trazida pelo vento do mar',
+    bichos: 'mico-leão-dourado, bugio, tucano, jaguatirica, muriqui', plantas: 'pau-brasil, jabuticabeira, palmito-juçara, bromélias e orquídeas',
+    sabia: 'Mais de dois terços dos brasileiros vivem onde antes era Mata Atlântica. A árvore que deu nome ao país, o pau-brasil, é daqui.', cuidar: 'Resta pouco mais de um décimo da floresta original, em pedaços separados por cidades e estradas. Corredores de mata e passagens de fauna religam esses pedaços.' },
+  pampa: { resumo: 'Os campos do Sul: um mar de capim a perder de vista, com coxilhas (morros baixos) e capões de mato.',
+    tamanho: 'cerca de 2% do Brasil', onde: 'metade sul do Rio Grande do Sul (segue pelo Uruguai e pela Argentina)', clima: 'quatro estações bem marcadas, com inverno frio e geada',
+    bichos: 'ema, quero-quero, graxaim, veado-campeiro, tuco-tuco', plantas: 'centenas de capins diferentes, butiá, umbu, macela',
+    sabia: 'O minuano é um vento frio e seco que sopra do sudoeste no inverno. O quero-quero defende o ninho no chão dando rasantes em quem chega perto.', cuidar: 'Campo nativo parece "vazio", mas não é: quando vira lavoura ou plantação de árvores, somem as espécies que só vivem nele.' },
+  litoral: { resumo: 'Onde a terra encontra o mar: praias, dunas, restingas, manguezais e lagoas costeiras.',
+    tamanho: 'mais de 7 mil km de costa', onde: 'do Amapá ao Rio Grande do Sul', clima: 'varia do equatorial ao subtropical; quem manda no dia a dia é a maré',
+    bichos: 'tartarugas marinhas, caranguejo-uçá, guará, fragata, boto-cinza', plantas: 'mangue-vermelho (com raízes-escora), coqueiro, pitangueira, plantas rasteiras que seguram as dunas',
+    sabia: 'O mangue é berçário: peixes, camarões e caranguejos nascem protegidos entre as raízes. E a maré sobe e desce duas vezes por dia, puxada pela Lua.', cuidar: 'Lixo plástico no mar e construções em cima de dunas e mangues. Tartarugas confundem sacolas com comida.' },
+};
+
+// mais para aprender: águas, gente, quem come quem, palavras novas e desafio
+const MAIS = {
+  pantanal: { aguas: 'O rio Paraguai e afluentes como o Cuiabá, o Taquari e o Miranda. A planície é tão plana que a água da cheia leva meses para escoar.',
+    gente: 'Pantaneiros criam gado solto no campo há mais de 200 anos e levam a boiada para as partes altas na cheia. O povo Guató, canoeiro, vive ali há muito mais tempo.',
+    teia: 'Aguapé e capim → capivara → onça-pintada. Nos rios: frutos e peixinhos → pacu e piranha → ariranha e jacaré.',
+    palavras: [['Cheia', 'época em que os rios transbordam e cobrem os campos'], ['Vazante', 'época em que a água baixa e volta para o leito dos rios'], ['Corixo', 'canal que liga lagoas e rios e pode secar na estiagem']],
+    quiz: [{ p: 'Por que o Pantanal alaga todo ano?', o: ['Chove muito no verão e a planície é muito plana', 'O mar invade os rios', 'A neve derrete'], c: 0, e: 'A chuva do verão enche os rios, e o terreno quase sem inclinação demora a escoar a água.' },
+      { p: 'Qual ave é o símbolo do Pantanal?', o: ['Arara-azul', 'Tuiuiú', 'Quero-quero'], c: 1, e: 'O tuiuiú, também chamado jaburu, faz ninhos enormes no alto das árvores.' }] },
+  cerrado: { aguas: 'Aqui ficam nascentes de três grandes bacias: Tocantins-Araguaia, São Francisco e Paraná-Paraguai. As veredas, com seus buritis, mostram onde a água brota.',
+    gente: 'Povos indígenas como os Xavante e os Krahô, quilombolas como os Kalunga e os geraizeiros colhem pequi, baru e buriti sem derrubar o Cerrado.',
+    teia: 'Cupins e formigas → tamanduá-bandeira. Frutos como a lobeira → lobo-guará, que espalha as sementes por onde anda.',
+    palavras: [['Vereda', 'vale úmido com buritis, onde a água brota do chão'], ['Savana', 'vegetação de capins com árvores espalhadas'], ['Aquífero', 'água guardada debaixo da terra, entre as rochas']],
+    quiz: [{ p: 'Por que o Cerrado é chamado de "berço das águas"?', o: ['Porque chove todos os dias', 'Porque nele nascem rios de várias grandes bacias', 'Porque tem muitos lagos'], c: 1, e: 'A chuva entra no solo fundo do Cerrado e reaparece em nascentes que alimentam rios do país inteiro.' },
+      { p: 'Para que servem as raízes fundas das árvores do Cerrado?', o: ['Buscar água na seca', 'Fugir do frio', 'Segurar os frutos'], c: 0, e: 'Na seca, a água está lá embaixo. Algumas raízes passam de dez metros.' }] },
+  amazonia: { aguas: 'O rio Amazonas e mais de mil afluentes, como o Negro, o Madeira e o Tapajós. Há rios de água barrenta, de água escura e de água clara.',
+    gente: 'Vivem na Amazônia brasileira cerca de 180 povos indígenas, além de ribeirinhos, seringueiros e quilombolas. Açaí, castanha, guaraná e mandioca vêm do conhecimento desses povos.',
+    teia: 'Frutos e sementes → cutia, tambaqui e arara. Peixes → boto, ariranha e pirarucu. No topo: onça-pintada, harpia e sucuri.',
+    palavras: [['Várzea', 'mata que alaga na cheia dos rios barrentos; o solo fica fértil'], ['Igapó', 'mata que alaga com rios de água escura ou clara'], ['Terra firme', 'parte da floresta que nunca alaga']],
+    quiz: [{ p: 'O que são os "rios voadores"?', o: ['Rios que passam por cima de pontes', 'Vapor de água que as árvores soltam e o vento leva para longe', 'Cachoeiras muito altas'], c: 1, e: 'Uma árvore grande pode soltar centenas de litros de água por dia em forma de vapor.' },
+      { p: 'Qual é o maior bioma do Brasil?', o: ['Cerrado', 'Amazônia', 'Mata Atlântica'], c: 1, e: 'A Amazônia cobre quase metade do país.' }] },
+  caatinga: { aguas: 'Quase todos os rios são temporários: correm na época da chuva e secam depois. O grande rio que não seca é o São Francisco, o "Velho Chico".',
+    gente: 'Sertanejos e vaqueiros usam roupa de couro contra os espinhos. Cisternas guardam a chuva do telhado para beber o ano todo. Do sertão vêm o forró, o baião e o cordel.',
+    teia: 'Frutos e sementes → asa-branca e mocó. Insetos → calango → carcará e cascavel.',
+    palavras: [['Semiárido', 'clima quente em que chove pouco e sem regularidade'], ['Açude', 'lago feito com barragem para guardar água'], ['Xerófila', 'planta adaptada a viver com pouca água']],
+    quiz: [{ p: 'O que quer dizer "caatinga" em tupi?', o: ['Terra seca', 'Mata branca', 'Rio grande'], c: 1, e: 'Na seca, os troncos sem folhas ficam esbranquiçados.' },
+      { p: 'Como o mandacaru economiza água?', o: ['Tem espinhos no lugar de folhas e guarda água no caule', 'Perde as raízes', 'Só cresce na beira do rio'], c: 0, e: 'Folha larga perde muita água. Espinho quase não perde, e ainda protege a planta.' }] },
+  mata: { aguas: 'Rios que descem as serras em cachoeiras e abastecem as maiores cidades do país. A floresta protege as nascentes e segura a terra das encostas.',
+    gente: 'Povos como os Guarani e os Pataxó, caiçaras no litoral e comunidades quilombolas. São Paulo, Rio de Janeiro e outras grandes cidades cresceram dentro da Mata Atlântica.',
+    teia: 'Frutos → mico-leão, tucano e jacutinga, que espalham as sementes. Pequenos animais → jaguatirica. O palmito-juçara alimenta dezenas de espécies.',
+    palavras: [['Corredor ecológico', 'faixa de mata que liga dois pedaços de floresta'], ['Epífita', 'planta que vive sobre outra sem tirar nada dela, como bromélias e orquídeas'], ['Endêmica', 'espécie que só existe em um lugar do mundo']],
+    quiz: [{ p: 'Quanto resta da Mata Atlântica original?', o: ['Quase tudo', 'Cerca de metade', 'Pouco mais de um décimo'], c: 2, e: 'E o que resta está em pedaços. Por isso os corredores de mata são tão importantes.' },
+      { p: 'Para que serve uma passagem de fauna?', o: ['Para os animais cruzarem a estrada em segurança', 'Para os carros andarem mais rápido', 'Para guardar água'], c: 0, e: 'Pode ser um túnel, uma ponte verde ou uma ponte de cordas para os macacos.' }] },
+  pampa: { aguas: 'Rios como o Uruguai, o Ibicuí e o Jacuí, banhados e grandes lagoas. Debaixo da região fica parte do Aquífero Guarani, uma das maiores reservas de água doce subterrânea do mundo.',
+    gente: 'Gaúchos, com a lida do gado a cavalo, o chimarrão e o churrasco. Antes deles, povos como os Charrua e os Minuano. O vento minuano herdou o nome desse povo.',
+    teia: 'Capins → veado-campeiro, ema e capivara. Insetos e roedores → graxaim e gaviões. Raízes → tuco-tuco, que vive em túneis.',
+    palavras: [['Coxilha', 'morro baixo e arredondado, coberto de capim'], ['Banhado', 'área alagada que funciona como esponja e abriga muita vida'], ['Capão', 'ilha de mato no meio do campo']],
+    quiz: [{ p: 'O Pampa é formado principalmente por...', o: ['Florestas altas', 'Campos de capim', 'Dunas de areia'], c: 1, e: 'São centenas de espécies de capins e ervas, num campo que existe há milhares de anos.' },
+      { p: 'Onde o quero-quero faz o ninho?', o: ['No alto das árvores', 'No chão do campo', 'Dentro da água'], c: 1, e: 'Por isso ele grita e dá rasantes em quem chega perto.' }] },
+  litoral: { aguas: 'Estuários, onde o rio encontra o mar e a água doce se mistura com a salgada; lagoas costeiras, como a Lagoa dos Patos; e recifes de coral no Nordeste.',
+    gente: 'Caiçaras, jangadeiros, marisqueiras e pescadores artesanais vivem seguindo a maré e a Lua. Projetos de conservação protegem os ninhos de tartarugas nas praias.',
+    teia: 'Folhas do mangue → caranguejo-uçá → guará e mão-pelada. Plâncton → peixinhos → peixes maiores → boto e aves marinhas.',
+    palavras: [['Estuário', 'lugar onde o rio deságua no mar e as águas se misturam'], ['Restinga', 'vegetação que cresce na areia, atrás da praia'], ['Maré', 'subida e descida do nível do mar, duas vezes por dia']],
+    quiz: [{ p: 'Por que o mangue é chamado de berçário?', o: ['Muitos peixes, camarões e caranguejos nascem e crescem ali', 'Porque é silencioso', 'Porque só tem animais pequenos'], c: 0, e: 'As raízes formam um labirinto onde os filhotes se escondem dos predadores.' },
+      { p: 'O que faz a maré subir e descer?', o: ['O vento', 'A atração da Lua e do Sol', 'Os barcos'], c: 1, e: 'A Lua puxa a água do mar. O Sol ajuda, com menos força.' }] },
+  araucarias: { aguas: 'Nascentes de rios como o Iguaçu e o Uruguai. A mata do alto da serra segura a chuva e a neblina e solta a água aos poucos, o ano todo.',
+    gente: 'Os povos Kaingang e Xokleng comem pinhão há milhares de anos e ajudaram a espalhar a araucária. O chimarrão, feito de erva-mate, é herança dos Guarani.',
+    teia: 'Pinhão → cutia, gralha-azul, papagaio-charão e quati. Cutia e quati → onça-parda e jaguatirica.',
+    palavras: [['Pinha', 'bola do tamanho de uma cabeça onde crescem os pinhões'], ['Geada', 'gelo fino que cobre as plantas nas noites muito frias'], ['Nascente', 'lugar onde a água brota do chão e começa um rio']],
+    quiz: [{ p: 'Quem planta araucárias sem querer?', o: ['A gralha-azul e a cutia, que enterram pinhões', 'O jacaré', 'O vento, que carrega os pinhões'], c: 0, e: 'O pinhão é pesado demais para o vento. Precisa de bichos que o levem e o esqueçam enterrado.' },
+      { p: 'O que é o pinhão?', o: ['A folha da araucária', 'A semente da araucária', 'Um tipo de cogumelo'], c: 1, e: 'Cada pinha guarda mais de cem pinhões.' }] },
+  cidade: { aguas: 'Muitos rios de cidade foram retificados, cobertos por avenidas ou viraram canais. Quando chove forte, a água não consegue entrar no chão asfaltado e sobe: são as enchentes.',
+    gente: 'Moradores cuidam de parques e hortas comunitárias e fazem mutirões de limpeza. Estações de tratamento limpam o esgoto antes de devolver a água ao rio.',
+    teia: 'Grama e plantas aquáticas → capivara. Insetos → sabiá e bem-te-vi. Ratos e insetos → coruja-buraqueira e gambá, que ajudam a controlar pragas.',
+    palavras: [['Mata ciliar', 'mata da beira do rio, que protege a margem como os cílios protegem os olhos'], ['Saneamento', 'água limpa na torneira, coleta de lixo e tratamento de esgoto'], ['Bueiro', 'entrada por onde a chuva da rua escoa para o rio']],
+    quiz: [{ p: 'Para onde vai o lixo jogado na rua?', o: ['Some sozinho', 'A chuva leva para o bueiro, o rio e o mar', 'Vira adubo'], c: 1, e: 'Boa parte do lixo que aparece nas praias começou numa calçada, longe do mar.' },
+      { p: 'O que fazer ao encontrar uma capivara no parque?', o: ['Dar pão', 'Fazer carinho', 'Observar de longe'], c: 2, e: 'Ela é um animal silvestre. Comida de gente faz mal, e ela pode carregar carrapatos.' }] },
+};
+Object.assign(INFO, {
+  araucarias: { resumo: 'A floresta fria do Sul, no alto das serras e dos planaltos. Quem manda aqui é a araucária, o pinheiro-do-paraná, com a copa em forma de taça.',
+    tamanho: 'faz parte da Mata Atlântica; resta muito pouco da mata original', onde: 'planaltos do Paraná, de Santa Catarina e do Rio Grande do Sul, e pontos altos de São Paulo e Minas Gerais', clima: 'frio para o Brasil: geada no inverno e, às vezes, até neve',
+    bichos: 'gralha-azul, papagaio-charão, cutia, bugio-ruivo, quati, onça-parda', plantas: 'araucária, erva-mate, imbuia, xaxim, bracatinga',
+    sabia: 'A gralha-azul e a cutia enterram pinhões para comer depois e esquecem parte deles. Dos pinhões esquecidos nascem novas araucárias.', cuidar: 'A araucária foi tão cortada para madeira que hoje está ameaçada de extinção. Colher o pinhão só depois que ele cai maduro deixa comida para os bichos e semente para a mata.' },
+  cidade: { resumo: 'Onde mora a maioria dos brasileiros. Capivaras também: elas se adaptaram a parques, lagos e rios de muitas cidades.',
+    tamanho: 'as cidades ocupam menos de 1% do território', onde: 'em todos os biomas; mais de 8 em cada 10 brasileiros vivem em cidades', clima: 'mais quente que o campo em volta: asfalto e concreto guardam calor (ilha de calor)',
+    bichos: 'capivara, garça, sabiá, bem-te-vi, gambá, coruja-buraqueira', plantas: 'ipês, sibipiruna, pitangueira, a grama dos parques e a mata ciliar onde ela foi mantida',
+    sabia: 'Capivaras gostam de parques porque ali há grama, água e nenhum predador.', cuidar: 'Lixo jogado na rua vai para o bueiro, do bueiro para o rio e do rio para o mar. Esgoto sem tratamento tira o oxigênio da água e os peixes morrem. Árvores na margem e esgoto tratado trazem o rio de volta.' },
+});
 function mostra(c) {
-  capi.style.left = c.x + '%'; capi.style.top = `calc(${c.y}% - 40px)`;
+  capi.style.left = c.x + '%'; capi.style.top = `calc(${c.y}% - var(--no) / 2 - 2px)`;
   let txt, btns = '';
-  if (!aberto(c)) txt = 'Ainda bloqueado: complete o capítulo anterior.';
+  if (!aberto(c)) txt = 'Ainda bloqueado: complete o capítulo anterior para a Capi chegar aqui.';
   else if (!c.ready) txt = 'Em breve: a Capi ainda não chegou tão longe.';
   else {
     txt = feito(c) ? 'Capítulo concluído. Você pode jogar de novo.' : 'O bando passou por aqui...';
     btns = `<button class="b" id="jogar">${feito(c) ? 'Jogar de novo' : 'Jogar'}</button>`;
   }
-  painel.innerHTML = `<h2>${c.num} · ${aberto(c) ? c.nome : '?'}</h2><p>${aberto(c) ? `${c.regiao} · ${c.lema}<br>` : ''}${txt}</p>${btns}`;
+  const i = aberto(c) && INFO[c.id];
+  const m = MAIS[c.id];
+  painel.style.setProperty('--cor', aberto(c) ? c.cor : '#b0a284');
+  painel.innerHTML = `<h2>${c.num} · ${aberto(c) ? c.nome : '?'}</h2><p class="sub">${aberto(c) ? `${c.regiao} · ${c.lema}` : c.regiao}</p><p class="st">${txt}</p>${btns}` + (i ? `
+    <p class="resumo">${i.resumo}</p>
+    <dl><dt>Tamanho</dt><dd>${i.tamanho}</dd><dt>Onde fica</dt><dd>${i.onde}</dd><dt>Clima</dt><dd>${i.clima}</dd><dt>Bichos</dt><dd>${i.bichos}</dd><dt>Plantas</dt><dd>${i.plantas}</dd></dl>
+    <p class="sabia"><b>Você sabia?</b>${i.sabia}</p><p class="cuidar"><b>Para cuidar</b>${i.cuidar}</p>` : '') + (i && m ? `
+    <dl><dt>Águas</dt><dd>${m.aguas}</dd><dt>Gente e cultura</dt><dd>${m.gente}</dd><dt>Quem come quem</dt><dd>${m.teia}</dd></dl>
+    <h3>Palavras novas</h3><dl class="gloss">${m.palavras.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
+    <h3>Desafio</h3>${m.quiz.map((q, n) => `<fieldset class="quiz" data-c="${q.c}"><legend>${q.p}</legend>${q.o.map((o, k) => `<button type="button" class="op" data-k="${k}">${o}</button>`).join('')}<p class="exp" aria-live="polite" hidden>${q.e}</p></fieldset>`).join('')}` : '');
+  painel.querySelectorAll('.quiz').forEach(f => f.addEventListener('click', e => {
+    const b = e.target.closest('.op'); if (!b || f.dataset.ok) return;
+    const certa = b.dataset.k === f.dataset.c; b.classList.add(certa ? 'certa' : 'errada'); b.disabled = true;
+    if (certa) { f.dataset.ok = 1; f.querySelectorAll('.op').forEach(o => o.disabled = true); const x = f.querySelector('.exp'); x.hidden = false; x.textContent = 'Isso! ' + x.textContent; }
+  }));
   document.getElementById('jogar')?.addEventListener('click', () => location.href = `index.html?cap=${c.id}`);
 }
 for (const c of CHAPTERS) {
@@ -83,12 +332,13 @@ for (const c of CHAPTERS) {
   b.setAttribute('aria-label', `Capítulo ${c.num}: ${aberto(c) ? c.nome : 'bloqueado'}`);
   b.onclick = () => mostra(c);
   const n = document.createElement('div'); n.className = 'nome';
-  n.style.left = c.x + '%'; n.style.top = `calc(${c.y}% + clamp(26px,4vw,38px))`;
+  if (c.lado === 'esq') { n.style.left = `calc(${c.x}% - var(--no) / 2 - 4px)`; n.style.top = c.y + '%'; n.style.transform = 'translate(-100%,-50%)'; }
+  else { n.style.left = c.x + '%'; n.style.top = `calc(${c.y}% + var(--no) / 2 + 3px)`; }
   n.innerHTML = aberto(c) ? `${c.nome}<small>${c.regiao}</small>` : `Capítulo ${c.num}<small>${c.regiao}</small>`;
   perg.append(b, n);
 }
 mostra(atual);
-if (prog.max > CHAPTERS.length) document.querySelector('.lema').textContent = 'jornada completa: a Capi reencontrou o seu bando!';
+if (prog.max > CHAPTERS.length) document.querySelector('.lema').textContent = 'jornada completa: o bando tem um lar e o rio, quem cuide dele!';
 </script>
 </body>
 </html>

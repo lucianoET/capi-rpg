@@ -1,6 +1,6 @@
 # CAPI — uma jornada pelos biomas do Brasil
 
-Jogo web estático, sem build: módulos ES servidos direto. As dependências (three.js, Phaser) vêm de CDN.
+Jogo web estático, sem build: módulos ES servidos direto. As dependências (three.js e seus addons de pós-processamento, Phaser) vêm de CDN.
 
 ## Rodar
 
@@ -17,9 +17,9 @@ Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importm
 | `index.html` | Menu inicial |
 | `serve.py` | Servidor de desenvolvimento sem cache |
 | `game/index.html` | Página do jogo (HUD). Abre o capítulo de `?cap=<id>` |
-| `game/engine.js` | Motor: terreno voxel, Capi, câmera, HUD, missões, save |
+| `game/engine.js` | Motor: terreno voxel (malha única com oclusão de ambiente), céu, água, pós-processamento, Capi, câmera, HUD, missões, save |
 | `game/chapters/` | Um arquivo por capítulo (terreno, cores, NPCs, diálogos, itens, mecânicas) + `index.js` com a lista da jornada |
-| `game/mapa.html` | Mapa da jornada: 6 capítulos, desbloqueados em sequência |
+| `game/mapa.html` | Mapa da jornada: 9 capítulos, desbloqueados em sequência |
 | `game/minigames/` | Minigames abertos de dentro do jogo (Phaser 3.55) |
 | `prototypes/` | Protótipos 2D antigos (Phaser), só para consulta |
 | `reference/moodboard/` | Fotos de referência de bancos de imagens. **Não usar no jogo**: não têm licença |
@@ -35,9 +35,19 @@ Os sprites, tilesets e músicas ficam em `../capi-assets` (145 MB), fora deste r
 | 3 | Amazônia | jogável | correnteza do rio, troncos que carregam a Capi, sucuri no igapó, chuva que enche o rio |
 | 4 | Caatinga | jogável | sede forte (pior ao meio-dia, menor na sombra), cacimbas que secam, mandacaru e umbu, serra para escalar, cascavéis, redemoinhos |
 | 5 | Mata Atlântica | jogável | estrada com carros, passagem de fauna sob a ponte, plantar mudas para ligar a mata, ponte de cordas dos micos, cachoeira |
-| 6 | Pampa | jogável (final) | calor do corpo, geada à noite, minuano, ninhos de quero-quero, corrida contra a ema, vigia noturna, reencontro com o bando |
+| 6 | Pampa | jogável | calor do corpo, geada à noite, minuano, ninhos de quero-quero, corrida contra a ema, vigia noturna, reencontro com o bando |
+| 7 | Litoral | jogável | o bando segue a Capi (F chama), maré, arrebentação, banco de areia até a ilha na maré baixa, limpar o mangue, escoltar filhotes de tartaruga, levar o bando ao novo lar |
+| 8 | Araucárias | jogável | serra fria com neblina, pinhas maduras que caem, a gralha-azul que planta pinheiros, onça-parda, achar a nascente limpa |
+| 9 | Cidade | jogável (final) | avenida com carros e semáforo (atravessar na faixa), trecho de rio com esgoto, recolher lixo, plantar mata ciliar, descobrir o que suja o rio |
 
 A jornada está completa. Novo capítulo: criar `game/chapters/<id>.js` seguindo um dos existentes e incluí-lo em `chapters/index.js`.
 
 Progresso fica no `localStorage`: `capi-progresso` (capítulo liberado, nível e XP herdados) e um save por capítulo.
+## Gráficos
+
+O capítulo descreve o mundo em blocos de 1 m, mas o motor desenha (e colide) em voxels de 1/3 de bloco: degraus de 1 bloco viram rampas de três degraus pequenos, e copas, troncos e pedras perdem as quinas. Longe da Capi o terreno volta a blocos inteiros, e o que está além da névoa não é desenhado.
+
+Visual voxel estilizado: oclusão de ambiente por vértice no terreno, céu em degradê com sol e estrelas, água com espuma na margem, bloom, capim ao vento, pólen/vaga-lumes e morros no horizonte.
+`G` alterna entre **alto** (bloom, sombra 2048) e **leve** (render direto, sombra 1024, terreno sem projetar sombra, detalhe fino só bem perto). Sem escolha salva, o jogo cai para leve sozinho se ficar abaixo de ~26 fps. A escolha fica em `localStorage` (`capi-gfx`).
+
 Depuração no console: `__capi.start()`, `__capi.step(n, { KeyW: true })`, `__capi.ctx`.

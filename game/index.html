@@ -46,6 +46,12 @@
   #overlay .sub{font-size:20px;color:#8fd0e8;margin-bottom:26px}
   #overlay .ctl{font-size:14px;opacity:.85;line-height:1.8;margin-top:22px}
   #overlay .ctl kbd{background:rgba(255,233,194,.15);border:1px solid rgba(255,233,194,.35);border-radius:4px;padding:0 6px;font-family:inherit}
+  #nota{position:absolute;left:14px;bottom:86px;padding:8px 14px;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;max-width:min(360px,70vw)}
+  #nota.on{opacity:1;transform:none}
+  #nota small{opacity:.7}
+  #btnDia{position:absolute;right:14px;bottom:14px;pointer-events:auto;font-size:15px;padding:10px 14px;background:rgba(35,22,10,.72);border:2px solid rgba(255,233,194,.3)}
+  #btnDia:hover{background:rgba(70,45,20,.85);border-color:#ffd27a}
+  .q kbd{background:rgba(255,233,194,.15);border:1px solid rgba(255,233,194,.35);border-radius:4px;padding:0 5px;font-family:inherit;font-size:11px}
   #err{position:fixed;left:10px;bottom:10px;color:#f88;font:12px monospace;z-index:9}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -69,6 +75,8 @@
   <div id="inv" class="panel"></div>
   <div id="dialog" class="panel"><h4 id="dName"></h4><p id="dText"></p><div id="dBtns"></div></div>
   <div id="tags"></div>
+  <div id="nota" class="panel" role="status" aria-live="polite"></div>
+  <button id="btnDia" type="button" title="Diário da Capi (J)">📖 Diário</button>
 </div>
 <div id="uw"></div>
 <div id="hurt"></div>
@@ -78,7 +86,7 @@
   <div id="ovBtns"></div>
   <div class="ctl">
     <kbd>W A S D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular / subir na água · <kbd>C</kbd> mergulhar<br>
-    <kbd>E</kbd> interagir · <kbd>1–8</kbd> comer item · <kbd>F</kbd> chamado do bando (nível 4)<br>
+    <kbd>E</kbd> interagir · <kbd>J</kbd> diário · <kbd>1–8</kbd> comer item · <kbd>F</kbd> chamado do bando (nível 4)<br>
     mouse: clique e arraste para girar a câmera · roda: zoom · <kbd>G</kbd> gráficos alto/leve
   </div>
 </div>

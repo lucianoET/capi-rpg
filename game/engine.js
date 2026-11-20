@@ -8,6 +8,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CHAPTERS } from './chapters/index.js';
+import { gatilhos, desbloquear, porId, carregar as fichasTidas, montarDiario } from './diario.js';
+import { LENDAS } from './conteudo/lendas.js';
 
 // ================= utilidades =================
 export const $ = id => document.getElementById(id);
@@ -519,10 +521,10 @@ export function run(ch) {
 
   // ---- progressão / dano ----
   let toastTimer;
-  function toast(html, ms = 2200) { const t = $('toast'); t.innerHTML = html; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, ms); }
+  function toast(html, ms = 2200) { descobrir('aviso', html); const t = $('toast'); t.innerHTML = html; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, ms); }
   function reveal(i, secs) { const p = pickups.find(p => p.pista === i); if (p && p.alive) p.beamT = secs; }
-  function addXP(n) {
-    S.xp += n; toast(`+${n} XP`, 1200);
+  function addXP(n, quieto) {
+    S.xp += n; if (!quieto) toast(`+${n} XP`, 1200);
     while (S.level < LV.length && S.xp >= LV[S.level]) {
       S.level++; S.vidaMax += 10; S.vida = S.vidaMax;
       const sk = SKILLS.find(s => s[0] === S.level);
@@ -543,10 +545,50 @@ export function run(ch) {
   let chamadoCd = 0;
   Object.assign(ctx, { toast, reveal, addXP, hurt, open: url => window.open(url, '_blank') });
 
+  // ---- diário e lendas ----
+  // fichas novas aparecem num aviso discreto (#nota) para não cobrir os avisos de perigo
+  let notaTimer;
+  function nota(html) { const n = $('nota'); n.innerHTML = html; n.classList.add('on'); clearTimeout(notaTimer); notaTimer = setTimeout(() => n.classList.remove('on'), 3200); }
+  function descobrir(tipo, valor) {
+    if (!playing) return;
+    for (const f of gatilhos(ch.id, tipo, valor)) if (desbloquear(f.id)) { nota(`📖 Nova ficha no diário: <b>${f.nome}</b> <small>(J)</small>`); addXP(10, true); }
+  }
+  const LENDA = LENDAS[ch.id];
+  const noite = () => dayT > .55 && dayT < .95;
+  const ouviuLenda = () => fichasTidas().has(LENDA?.id);
+  let avisouNoite = false;
+  const diario = montarDiario(document.body, { aoFechar: () => { dialogOpen = false; }, capAberto: () => Math.max(loadProgress().max || 1, ch.num) });
+  function abrirDiario() { if (document.pointerLockElement) document.exitPointerLock(); closeDialog(); dialogOpen = true; diario.abrir(); }
+  $('btnDia').onclick = () => { if (playing && !diario.aberto()) abrirDiario(); };
+  // diálogo em páginas (lendas): mesmo painel das conversas
+  function paginas(nome, lista, fim) {
+    let i = 0;
+    const mostra = () => {
+      const [texto, botao, sub] = lista[i];
+      dialogOpen = true; $('dialog').style.display = 'block'; $('prompt').style.display = 'none';
+      $('dName').textContent = sub ? `${nome} · ${sub}` : nome; $('dText').textContent = texto; $('dBtns').innerHTML = '';
+      const b = document.createElement('button'); b.textContent = botao;
+      b.onclick = () => { if (++i < lista.length) mostra(); else { closeDialog(); fim?.(); save(); } };
+      $('dBtns').appendChild(b);
+      const s = document.createElement('button'); s.textContent = 'Parar'; s.className = 'sec'; s.onclick = closeDialog; if (i < lista.length - 1) $('dBtns').appendChild(s);
+      b.focus();
+    };
+    mostra();
+  }
+  function contarLenda(npc) {
+    const L = LENDA, nova = !ouviuLenda();
+    paginas(npc.name, [
+      ...L.paginas.map((p, k) => [p, k < L.paginas.length - 1 ? 'Continuar ›' : '🔬 E o que tem de verdade?', k ? '' : `🌙 ${L.titulo}`]),
+      [L.ciencia, nova ? '📖 Guardar no diário' : 'Fechar', 'o que tem de verdade'],
+    ], () => { if (desbloquear(L.id)) { addXP(40); nota(`📖 Lenda guardada no diário: <b>${L.titulo}</b> <small>(J)</small>`); } });
+  }
+
   // ---- diálogos ----
   const DLG = ch.dialogs(ctx);
   function openDialog(npc) {
-    const [text, opts] = DLG[npc.id]();
+    let [text, opts] = DLG[npc.id]();
+    descobrir('npc', npc.id); descobrir('aviso', text);
+    if (LENDA?.npc === npc.id && noite()) opts = [['🌙 Conte uma história', () => contarLenda(npc)], ...opts];
     dialogOpen = true; $('dialog').style.display = 'block'; $('prompt').style.display = 'none';
     $('dName').textContent = npc.name; $('dText').textContent = text; $('dBtns').innerHTML = '';
     opts.forEach(([label, fn, sec]) => {
@@ -564,6 +606,8 @@ export function run(ch) {
   addEventListener('keydown', e => {
     if (e.code === 'Space') e.preventDefault();
     if (!playing) return;
+    if (diario.aberto()) { if ((e.code === 'KeyJ' || e.code === 'Escape') && !e.repeat) diario.fechar(); return; }
+    if (e.code === 'KeyJ' && !e.repeat) { abrirDiario(); return; }
     if (e.code === 'Escape' && dialogOpen) { closeDialog(); return; }
     if (dialogOpen) return;
     keys[e.code] = true;
@@ -601,7 +645,7 @@ export function run(ch) {
       const n = S.pistas.filter(Boolean).length;
       toast(`${ch.pistas.rotulo || 'Pista do bando'}: ${ch.pistas.desc[p.pista]} (${n}/3)`, 2600); addXP(50);
       if (n === 3 && !ch.onPistasCompletas?.(ctx)) setTimeout(win, 2200);
-    } else if (ch.onPick?.(p, ctx)) {
+    } else if ((descobrir('item', p.type), ch.onPick?.(p, ctx))) {
       // o capítulo cuidou da coleta
     } else {
       if (!addItem(p.type)) return;
@@ -635,6 +679,7 @@ export function run(ch) {
     Q.push(`<div class="q main ${np === 3 ? 'done' : ''}">🐾 ${ch.pistas.titulo || 'Encontre pistas do bando'}: ${np}/3</div>`);
     for (const [st, t, prog] of ch.questLines(ctx)) if (st) Q.push(`<div class="q ${st === 2 ? 'done' : ''}">${t}${st === 1 ? ' — ' + prog : ''}</div>`);
     if (Object.values(S.q).every(v => !v)) Q.push('<div class="q" style="opacity:.7">Converse com os bichos (<b>!</b>)</div>');
+    const tidas = fichasTidas(); Q.push(`<div class="q dia-q">📖 Diário: ${[...tidas].filter(porId).length} fichas · <kbd>J</kbd></div>`);
     $('qlist').innerHTML = Q.join('');
   }
   function periodo() { const a = dayT; return a < .05 || a > .55 ? (a > .55 && a < .95 ? '🌙 noite' : '🌅 amanhecer') : a < .2 ? '☀ manhã' : a < .38 ? '☀ tarde' : '🌇 entardecer'; }
@@ -664,6 +709,7 @@ export function run(ch) {
       setTimeout(() => toast(ch.intro, 4200), 400);
     }
     playing = true; $('overlay').style.display = 'none'; save();
+    setTimeout(() => descobrir('inicio'), 4800);
   }
   function ovButton(t, fn, sec) { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; if (sec) b.className = 'sec'; b.style.fontSize = '17px'; b.style.padding = '10px 22px'; $('ovBtns').appendChild(b); }
   function titleScreen() {
@@ -874,6 +920,7 @@ export function run(ch) {
     // HUD dinâmico
     hurtT = Math.max(0, hurtT - dt);
     $('hurt').style.boxShadow = `inset 0 0 ${hurtT > 0 ? 140 : 0}px rgba(200,20,10,${hurtT > 0 ? .7 : 0})`;
+    if (playing && LENDA && noite() && !avisouNoite && !ouviuLenda()) { avisouNoite = true; const q = NPC.find(n => n.id === LENDA.npc); if (q) toast(`🌙 Anoiteceu...<br><small>Dizem que ${q.name} conta histórias à noite. Procure o 🌙</small>`, 4200); }
     $('top').textContent = `${periodo()} · ${ch.topText(ctx)}${P.under ? ' · submersa' : ''}`;
     const it = !dialogOpen && nearestInteract();
     if (it) { $('prompt').style.display = 'block'; $('prompt').innerHTML = `<kbd>E</kbd> ${it.npc ? 'falar com ' + it.npc.name : it.p.type === 'pista' ? (ch.pistas.verbo || 'farejar pista') : (ITEMS[it.p.type].verbo || 'pegar ' + ITEMS[it.p.type].n.toLowerCase())}`; }
@@ -885,7 +932,7 @@ export function run(ch) {
       $('faro').style.display = 'flex'; $('faroArr').style.transform = `rotate(${-ang}rad)`; $('faroTxt').textContent = `faro: pista a ${Math.round(bd)} m`;
     } else $('faro').style.display = 'none';
     for (const n of NPC) {
-      const st = S.q[n.id], mk = st === 0 ? '!' : st === 1 && n.ready?.(ctx) ? '?' : '';
+      const st = S.q[n.id], mk = st === 0 ? '!' : st === 1 && n.ready?.(ctx) ? '?' : LENDA?.npc === n.id && noite() && !ouviuLenda() ? '🌙' : '';
       tmpV.copy(n.m.g.position); tmpV.y += (n.m.h || 1.5) + .3; const d = tmpV.distanceTo(camera.position); tmpV.project(camera);
       if (tmpV.z > 1 || d > 40) { n.tag.style.display = 'none'; continue; }
       n.tag.style.display = 'block'; n.tag.style.left = (tmpV.x * .5 + .5) * innerWidth + 'px'; n.tag.style.top = (-tmpV.y * .5 + .5) * innerHeight + 'px';

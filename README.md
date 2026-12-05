@@ -19,6 +19,8 @@ Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importm
 | `game/index.html` | Página do jogo (HUD). Abre o capítulo de `?cap=<id>` |
 | `game/engine.js` | Motor: terreno voxel (malha única com oclusão de ambiente), céu, água, pós-processamento, Capi, câmera, HUD, missões, save |
 | `game/chapters/` | Um arquivo por capítulo (terreno, cores, NPCs, diálogos, itens, mecânicas) + `index.js` com a lista da jornada |
+| `game/diario.js`, `game/diario.html` | Diário da Capi: fichas desbloqueadas no jogo (tecla `J`) e página própria |
+| `game/conteudo/` | Conteúdo didático separado do código: `fichas.js` (bichos, plantas, ambiente) e `lendas.js` (uma lenda por capítulo) |
 | `game/mapa.html` | Mapa da jornada: 9 capítulos, desbloqueados em sequência |
 | `game/minigames/` | Minigames abertos de dentro do jogo (Phaser 3.55) |
 | `prototypes/` | Protótipos 2D antigos (Phaser), só para consulta |
@@ -42,7 +44,13 @@ Os sprites, tilesets e músicas ficam em `../capi-assets` (145 MB), fora deste r
 
 A jornada está completa. Novo capítulo: criar `game/chapters/<id>.js` seguindo um dos existentes e incluí-lo em `chapters/index.js`.
 
-Progresso fica no `localStorage`: `capi-progresso` (capítulo liberado, nível e XP herdados) e um save por capítulo.
+## Conteúdo didático
+
+- **Diário da Capi** (`J` no jogo, ou `game/diario.html`): fichas de bichos, plantas, ambiente e lendas. Cada ficha se desbloqueia sozinha: ao falar com um bicho, pegar um item ou ver um aviso (gatilhos em `conteudo/fichas.js`). Ficha nova dá 10 XP.
+- **Lendas**: à noite, um bicho de cada capítulo ganha o marcador 🌙 e conta uma lenda (Minhocão, Tainá-Kan, Boto, Saci, Curupira, Boitatá, Sereia, Gralha-azul, Cobra Grande). Toda lenda termina com "o que tem de verdade", ligando a história a um fato. Ouvir dá 40 XP.
+- Para revisar ou trocar texto, mexa só em `game/conteudo/`; o motor não precisa mudar.
+
+Progresso fica no `localStorage`: `capi-progresso` (capítulo liberado, nível e XP herdados), `capi-diario` (fichas encontradas) e um save por capítulo.
 ## Gráficos
 
 O capítulo descreve o mundo em blocos de 1 m, mas o motor desenha (e colide) em voxels de 1/3 de bloco: degraus de 1 bloco viram rampas de três degraus pequenos, e copas, troncos e pedras perdem as quinas. Longe da Capi o terreno volta a blocos inteiros, e o que está além da névoa não é desenhado.

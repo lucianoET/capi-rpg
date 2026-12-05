@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAPI — Diário da Capi</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#f6efdc;font-family:Georgia,serif;color:#5a3416}
+  nav{position:fixed;left:16px;bottom:12px;z-index:30;display:flex;gap:14px;font-size:14px}
+  nav a{color:#8a6335}
+  .dia{background:transparent!important}
+</style>
+</head>
+<body>
+<nav><a href="mapa.html">← mapa da jornada</a><a href="../">menu inicial</a></nav>
+<script type="module">
+import { montarDiario } from './diario.js';
+const d = montarDiario(document.body, { podeFechar: false, capAberto: () => { try { return JSON.parse(localStorage.getItem('capi-progresso')).max || 1; } catch { return 1; } } });
+d.abrir();
+</script>
+</body>
+</html>

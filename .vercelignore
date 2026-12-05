@@ -6,3 +6,8 @@ serve.py
 .playwright-mcp/
 .env*
 .vercel/
+# fontes, screenshots e peças de divulgação: só para o repositório
+brand/fonts/
+brand/screenshots/
+brand/promo/
+brand/src/

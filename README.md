@@ -11,6 +11,7 @@
   <img alt="three.js" src="https://img.shields.io/badge/three.js-0.160-7f9fb5?logo=threedotjs&logoColor=white">
   <img alt="Sem build" src="https://img.shields.io/badge/build-nenhum%20(m%C3%B3dulos%20ES)-2aa7a0">
   <img alt="Vercel" src="https://img.shields.io/badge/deploy-Vercel-3d6b4f?logo=vercel&logoColor=white">
+  <img alt="Licença: código MIT, conteúdo CC BY 4.0" src="https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20CC%20BY%204.0-8a6335">
 </p>
 
 # CAPI — uma jornada pelos biomas do Brasil
@@ -19,7 +20,7 @@
 
 O conteúdo não está num quiz separado: **a mecânica é o conteúdo**. No Cerrado a Capi precisa beber água porque o ar é seco, no Pantanal o terreno alaga e seca, na Mata Atlântica ela só atravessa a estrada pela passagem de fauna.
 
-👉 **Jogue em [capi-rpg.vercel.app](https://capi-rpg.vercel.app)** (computador com teclado e mouse, sem cadastro, sem anúncios).
+👉 **Jogue em [capi-rpg.vercel.app](https://capi-rpg.vercel.app)** (computador, tablet ou celular deitado; sem cadastro, sem anúncios).
 
 ## Os nove capítulos
 
@@ -46,7 +47,9 @@ Também há o [**Manual do jogador**](docs/manual-do-jogador.pdf) e um [**folhet
 
 ### Controles
 
-`W A S D` andar · `Shift` correr · `Espaço` pular / subir na água · `C` mergulhar · `E` interagir · `J` diário · `1–8` comer item · `F` chamado do bando (nível 4) · mouse arrasta a câmera · `G` gráficos alto/leve
+**Tablet e celular**: o polegar esquerdo arrasta para andar (pouco = devagar); o direito arrasta para girar a câmera e faz pinça para o zoom. Botões ⬆ pular / subir na água, ⬇ mergulhar (aparece na água), 🏃 correr (liga e desliga) e 📣 chamado do bando. Para falar com um bicho ou pegar algo, toque no aviso azul; para comer, toque no item da barra de baixo. O botão ⛶ põe em tela cheia. Os controles de toque aparecem sozinhos no primeiro toque na tela e somem quando alguém usa o teclado.
+
+**Teclado e mouse**: `W A S D` andar · `Shift` correr · `Espaço` pular / subir na água · `C` mergulhar · `E` interagir · `J` diário · `1–8` comer item · `F` chamado do bando (nível 4) · mouse arrasta a câmera · `G` gráficos alto/leve
 
 ## Para desenvolvedores
 
@@ -69,6 +72,7 @@ Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importm
 | `game/index.html` | Página do jogo (HUD). Abre o capítulo de `?cap=<id>` |
 | `game/engine.js` | Motor: terreno voxel (malha única com oclusão de ambiente), céu, água, pós-processamento, Capi, câmera, HUD, missões, save |
 | `game/chapters/` | Um arquivo por capítulo (terreno, cores, NPCs, diálogos, itens, mecânicas) + `index.js` com a lista da jornada |
+| `game/toque.js` | Controles de toque: joystick, câmera por arrasto e pinça, botões de ação |
 | `game/diario.js`, `game/diario.html` | Diário da Capi: fichas desbloqueadas no jogo (tecla `J`) e página própria |
 | `game/conteudo/` | Conteúdo didático separado do código: `fichas.js` (bichos, plantas, ambiente) e `lendas.js` (uma lenda por capítulo) |
 | `game/mapa.html` | Mapa da jornada: 9 capítulos, desbloqueados em sequência |
@@ -116,3 +120,10 @@ Depuração no console: `__capi.start()`, `__capi.step(n, { KeyW: true })`, `__c
 ## Marca
 
 Logo, ícones, paleta e tipografia: [`brand/README.md`](brand/README.md).
+
+## Licença
+
+- **Código** (`.js`, `.html`, `.css`, `.py`): [MIT](LICENSE).
+- **Conteúdo** (textos, diálogos, fichas, lendas recontadas, perguntas, arte, logo, peças de divulgação e PDFs): [Creative Commons Atribuição 4.0 (CC BY 4.0)](LICENSES/CC-BY-4.0.txt). Pode usar em aula, imprimir, adaptar e traduzir, dando o crédito.
+
+Como dar o crédito, o uso do nome e do logo, e o que fica de fora (fontes OFL, fotos de referência de terceiros) estão em [`LICENSE-CONTEUDO.md`](LICENSE-CONTEUDO.md).

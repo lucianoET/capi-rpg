@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { CHAPTERS } from './chapters/index.js';
 import { gatilhos, desbloquear, porId, carregar as fichasTidas, montarDiario } from './diario.js';
 import { LENDAS } from './conteudo/lendas.js';
+import { montarToque } from './toque.js';
 
 // ================= utilidades =================
 export const $ = id => document.getElementById(id);
@@ -476,6 +477,16 @@ export function run(ch) {
   const has = lv => S.level >= lv;
   let WL = ch.water.base, wlPrev = WL, dayT = .3, tWorld = 0;
   let playing = false, dialogOpen = false;
+  // toque: joystick, arrasto da câmera, pinça e botões (game/toque.js)
+  const toque = montarToque({
+    canvas: renderer.domElement,
+    ativo: () => playing && !dialogOpen && !diario.aberto(),
+    pular: () => { jumpPressed = true; },
+    segurar: (code, on) => { keys[code] = on; },
+    chamado: () => chamado(),
+    camera: (dx, dy) => { camYaw -= dx * .008; camPitch = clamp(camPitch + dy * .006, .08, 1.3); },
+    zoom: f => { camDist = clamp(camDist * f, 4, 20); },
+  });
   Object.assign(ctx, { P, S, has, capi });
 
   // ---- itens ----
@@ -521,7 +532,7 @@ export function run(ch) {
 
   // ---- progressão / dano ----
   let toastTimer;
-  function toast(html, ms = 2200) { descobrir('aviso', html); const t = $('toast'); t.innerHTML = html; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, ms); }
+  function toast(html, ms = 2200) { descobrir('aviso', html); const t = $('toast'); t.innerHTML = toque.texto(html); t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.opacity = 0, ms); }
   function reveal(i, secs) { const p = pickups.find(p => p.pista === i); if (p && p.alive) p.beamT = secs; }
   function addXP(n, quieto) {
     S.xp += n; if (!quieto) toast(`+${n} XP`, 1200);
@@ -548,7 +559,7 @@ export function run(ch) {
   // ---- diário e lendas ----
   // fichas novas aparecem num aviso discreto (#nota) para não cobrir os avisos de perigo
   let notaTimer;
-  function nota(html) { const n = $('nota'); n.innerHTML = html; n.classList.add('on'); clearTimeout(notaTimer); notaTimer = setTimeout(() => n.classList.remove('on'), 3200); }
+  function nota(html) { const n = $('nota'); n.innerHTML = toque.texto(html); n.classList.add('on'); clearTimeout(notaTimer); notaTimer = setTimeout(() => n.classList.remove('on'), 3200); }
   function descobrir(tipo, valor) {
     if (!playing) return;
     for (const f of gatilhos(ch.id, tipo, valor)) if (desbloquear(f.id)) { nota(`📖 Nova ficha no diário: <b>${f.nome}</b> <small>(J)</small>`); addXP(10, true); }
@@ -560,6 +571,7 @@ export function run(ch) {
   const diario = montarDiario(document.body, { aoFechar: () => { dialogOpen = false; }, capAberto: () => Math.max(loadProgress().max || 1, ch.num) });
   function abrirDiario() { if (document.pointerLockElement) document.exitPointerLock(); closeDialog(); dialogOpen = true; diario.abrir(); }
   $('btnDia').onclick = () => { if (playing && !diario.aberto()) abrirDiario(); };
+  $('qlist').addEventListener('click', e => { if (e.target.closest('.dia-q') && playing && !diario.aberto()) abrirDiario(); });
   // diálogo em páginas (lendas): mesmo painel das conversas
   function paginas(nome, lista, fim) {
     let i = 0;
@@ -590,7 +602,7 @@ export function run(ch) {
     descobrir('npc', npc.id); descobrir('aviso', text);
     if (LENDA?.npc === npc.id && noite()) opts = [['🌙 Conte uma história', () => contarLenda(npc)], ...opts];
     dialogOpen = true; $('dialog').style.display = 'block'; $('prompt').style.display = 'none';
-    $('dName').textContent = npc.name; $('dText').textContent = text; $('dBtns').innerHTML = '';
+    $('dName').textContent = npc.name; $('dText').textContent = toque.texto(text); $('dBtns').innerHTML = '';
     opts.forEach(([label, fn, sec]) => {
       const b = document.createElement('button'); b.textContent = label; if (sec) b.className = 'sec';
       b.onclick = () => { closeDialog(); fn && fn(); save(); };
@@ -629,6 +641,8 @@ export function run(ch) {
   });
   cv.addEventListener('wheel', e => { camDist = clamp(camDist + Math.sign(e.deltaY) * .8, 4, 20); }, { passive: true });
   cv.addEventListener('contextmenu', e => e.preventDefault());
+  let promptHtml = '', qHtml = '';
+  $('prompt').addEventListener('click', () => { if (playing && !dialogOpen) interact(); });
 
   function nearestInteract() {
     let best = null, bd = 1e9;
@@ -680,7 +694,8 @@ export function run(ch) {
     for (const [st, t, prog] of ch.questLines(ctx)) if (st) Q.push(`<div class="q ${st === 2 ? 'done' : ''}">${t}${st === 1 ? ' — ' + prog : ''}</div>`);
     if (Object.values(S.q).every(v => !v)) Q.push('<div class="q" style="opacity:.7">Converse com os bichos (<b>!</b>)</div>');
     const tidas = fichasTidas(); Q.push(`<div class="q dia-q">📖 Diário: ${[...tidas].filter(porId).length} fichas · <kbd>J</kbd></div>`);
-    $('qlist').innerHTML = Q.join('');
+    const qh = toque.texto(Q.join('')); if (qh !== qHtml) $('qlist').innerHTML = qHtml = qh; // só reescreve se mudou: senão o toque no diário se perde
+    toque.atualiza({ visivel: playing && !dialogOpen && !diario.aberto(), nadando: P.swim, chamado: has(4) || !!ch.onChamado });
   }
   function periodo() { const a = dayT; return a < .05 || a > .55 ? (a > .55 && a < .95 ? '🌙 noite' : '🌅 amanhecer') : a < .2 ? '☀ manhã' : a < .38 ? '☀ tarde' : '🌇 entardecer'; }
 
@@ -756,14 +771,17 @@ export function run(ch) {
     const PW = wlAt(P.pos.x, P.pos.z);
 
     // movimento
-    const mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+    const J = toque.eixo; // joystick: x/y de -1 a 1 e m = quanto o polegar empurrou
+    const mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + J.x, mz = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + J.y;
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     let dx = fx * mz + rx * mx, dz = fz * mz + rz * mx; const dl = Math.hypot(dx, dz);
     const g = maxGround(P.pos.x, P.pos.z);
     P.swim = PW - g > .55 && P.pos.y < PW - .15;
-    const running = keys.ShiftLeft || keys.ShiftRight;
+    const running = keys.ShiftLeft || keys.ShiftRight || toque.correr;
     P.correndo = running && dl > 0;
-    const spd = (P.swim ? (has(2) ? 3.3 : 2.6) : running ? 6.2 : 3.6) * (ch.speedMul?.(ctx) ?? 1);
+    // joystick pouco empurrado = passo lento (bom para chegar perto de bicho arisco)
+    const analog = J.m > 0 && !(keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD) ? clamp(J.m / .8, .35, 1) : 1;
+    const spd = (P.swim ? (has(2) ? 3.3 : 2.6) : running ? 6.2 : 3.6) * analog * (ch.speedMul?.(ctx) ?? 1);
     if (dl > 0) {
       dx /= dl; dz /= dl;
       const nx = P.pos.x + dx * spd * dt, nz = P.pos.z + dz * spd * dt;
@@ -923,7 +941,7 @@ export function run(ch) {
     if (playing && LENDA && noite() && !avisouNoite && !ouviuLenda()) { avisouNoite = true; const q = NPC.find(n => n.id === LENDA.npc); if (q) toast(`🌙 Anoiteceu...<br><small>Dizem que ${q.name} conta histórias à noite. Procure o 🌙</small>`, 4200); }
     $('top').textContent = `${periodo()} · ${ch.topText(ctx)}${P.under ? ' · submersa' : ''}`;
     const it = !dialogOpen && nearestInteract();
-    if (it) { $('prompt').style.display = 'block'; $('prompt').innerHTML = `<kbd>E</kbd> ${it.npc ? 'falar com ' + it.npc.name : it.p.type === 'pista' ? (ch.pistas.verbo || 'farejar pista') : (ITEMS[it.p.type].verbo || 'pegar ' + ITEMS[it.p.type].n.toLowerCase())}`; }
+    if (it) { const ph = `${toque.on ? '👆' : '<kbd>E</kbd>'} ${it.npc ? 'falar com ' + it.npc.name : it.p.type === 'pista' ? (ch.pistas.verbo || 'farejar pista') : (ITEMS[it.p.type].verbo || 'pegar ' + ITEMS[it.p.type].n.toLowerCase())}`; $('prompt').style.display = 'block'; if (ph !== promptHtml) $('prompt').innerHTML = promptHtml = ph; }
     else $('prompt').style.display = 'none';
     const left = pickups.filter(p => p.pista !== undefined && p.alive);
     if (has(3) && left.length) {

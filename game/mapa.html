@@ -32,7 +32,10 @@
   .reg{transition:filter .3s}
   .reg.bloq{filter:grayscale(.9) opacity(.5)}
   .no{position:absolute;transform:translate(-50%,-50%);width:var(--no);height:var(--no);border-radius:50%;border:3px solid rgba(90,52,22,.9);box-shadow:0 3px 8px rgba(60,35,10,.45);font:bold calc(var(--no) * .44) Georgia,serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s;padding:0}
-  .no:hover,.no:focus-visible{transform:translate(-50%,-50%) scale(1.1);outline:none;box-shadow:0 0 0 4px rgba(255,210,122,.8)}
+  .no:focus-visible{transform:translate(-50%,-50%) scale(1.1);outline:none;box-shadow:0 0 0 4px rgba(255,210,122,.8)}
+  @media (hover:hover){.no:hover{transform:translate(-50%,-50%) scale(1.1);outline:none;box-shadow:0 0 0 4px rgba(255,210,122,.8)}}
+  .no::before{content:"";position:absolute;inset:-7px;border-radius:50%} /* área de toque maior que o círculo */
+  .no,.op,button.b,.cap{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .no:active{transform:translate(-50%,-50%) scale(.96)}
   .no.bloq{background:#b0a284 !important;color:#7a6a4d}
   .no.feito::after{content:"✓";position:absolute;right:-7px;top:-7px;background:#4c8a2e;color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #e8d9b0}
@@ -75,6 +78,13 @@
   button.b:focus-visible{outline:2px solid #b06a12;outline-offset:2px}
   button.b.sec{background:#6b3f1a}button.b.sec:hover{background:#8a5426}
   button.b:disabled{background:#6d6455;cursor:default;opacity:.7}
+  /* lista de capítulos: alvo grande para o dedo quando o mapa fica pequeno (celular) */
+  .caps{display:none;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+  @media (max-width:700px){.caps{display:grid}}
+  .cap{font:inherit;font-size:13.5px;line-height:1.15;min-height:44px;padding:6px 6px;border-radius:10px;border:2px solid rgba(90,52,22,.35);background:#fffaf0;color:#4a2c12;cursor:pointer;display:flex;align-items:center;gap:6px;text-align:left}
+  .cap i{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:bold 13px Georgia,serif;font-style:normal;display:flex;align-items:center;justify-content:center;border:2px solid rgba(90,52,22,.8)}
+  .cap.bloq{opacity:.55}.cap.bloq i{background:#b0a284!important}
+  .cap[aria-current=true]{border-color:#b06a12;background:#fdf0cf}
   .voltar{display:inline-block;margin-top:20px;color:#8a6335;font-size:14px}
   .voltar:hover{color:#5a3416}
 </style>
@@ -91,6 +101,7 @@
       <i style="left:31px;top:6px;width:3px;height:3px;background:#1d130b;border-radius:50%"></i>
     </div>
   </div>
+  <nav class="caps" id="caps" aria-label="Capítulos"></nav>
   </div>
   <aside><div id="painel" role="status" aria-live="polite"></div>
   <a class="voltar" href="diario.html" style="margin-right:18px">📖 Diário da Capi</a>
@@ -314,7 +325,10 @@ Object.assign(INFO, {
     bichos: 'capivara, garça, sabiá, bem-te-vi, gambá, coruja-buraqueira', plantas: 'ipês, sibipiruna, pitangueira, a grama dos parques e a mata ciliar onde ela foi mantida',
     sabia: 'Capivaras gostam de parques porque ali há grama, água e nenhum predador.', cuidar: 'Lixo jogado na rua vai para o bueiro, do bueiro para o rio e do rio para o mar. Esgoto sem tratamento tira o oxigênio da água e os peixes morrem. Árvores na margem e esgoto tratado trazem o rio de volta.' },
 });
-function mostra(c) {
+function mostra(c, rolar) {
+  document.querySelectorAll('.cap').forEach(b => b.setAttribute('aria-current', b.dataset.id === c.id));
+  // no celular o painel fica embaixo do mapa: desce até ele para a criança ver o que abriu
+  if (rolar && matchMedia('(max-width:900px)').matches) requestAnimationFrame(() => painel.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   capi.style.left = c.x + '%'; capi.style.top = `calc(${c.y}% - var(--no) / 2 - 2px)`;
   let txt, btns = '';
   if (!aberto(c)) txt = 'Ainda bloqueado: complete o capítulo anterior para a Capi chegar aqui.';
@@ -346,7 +360,10 @@ for (const c of CHAPTERS) {
   b.style.left = c.x + '%'; b.style.top = c.y + '%'; b.style.background = c.cor;
   b.textContent = aberto(c) ? c.num : '?';
   b.setAttribute('aria-label', `Capítulo ${c.num}: ${aberto(c) ? c.nome : 'bloqueado'}`);
-  b.onclick = () => mostra(c);
+  b.onclick = () => mostra(c, true);
+  const k = document.createElement('button'); k.type = 'button'; k.className = 'cap' + (aberto(c) ? '' : ' bloq'); k.dataset.id = c.id;
+  k.innerHTML = `<i style="background:${c.cor}">${aberto(c) ? c.num : '?'}</i>${aberto(c) ? c.nome : 'Capítulo ' + c.num}`;
+  k.onclick = () => mostra(c, true); document.getElementById('caps').append(k);
   const n = document.createElement('div'); n.className = 'nome';
   if (c.lado === 'esq') { n.style.left = `calc(${c.x}% - var(--no) / 2 - 4px)`; n.style.top = c.y + '%'; n.style.transform = 'translate(-100%,-50%)'; }
   else { n.style.left = c.x + '%'; n.style.top = `calc(${c.y}% + var(--no) / 2 + 3px)`; }

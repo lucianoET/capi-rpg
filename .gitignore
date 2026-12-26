@@ -1,5 +1,4 @@
 .remember/
 .graph-indexer/
 .playwright-mcp/
-.vercel
 .env*

@@ -1,7 +1,7 @@
 <p align="center"><img src="brand/promo/banner.jpg" alt="CAPI — uma jornada pelos biomas do Brasil" width="100%"></p>
 
 <p align="center">
-  <a href="https://capi-rpg.vercel.app"><img alt="Jogar agora" src="https://img.shields.io/badge/jogar%20agora-capi--rpg.vercel.app-2e8ba8?style=for-the-badge"></a>
+  <a href="https://lucianoet.github.io/capi-rpg/"><img alt="Jogar agora" src="https://img.shields.io/badge/jogar%20agora-abrir%20o%20jogo-2e8ba8?style=for-the-badge"></a>
   <a href="docs/guia-do-professor.pdf"><img alt="Guia do professor" src="https://img.shields.io/badge/guia%20do%20professor-PDF-c9832e?style=for-the-badge"></a>
   <a href="docs/manual-do-jogador.pdf"><img alt="Manual do jogador" src="https://img.shields.io/badge/manual%20do%20jogador-PDF-3f8a3a?style=for-the-badge"></a>
 </p>
@@ -10,7 +10,7 @@
   <img alt="Idioma" src="https://img.shields.io/badge/idioma-portugu%C3%AAs-2f7d5a">
   <img alt="three.js" src="https://img.shields.io/badge/three.js-0.160-7f9fb5?logo=threedotjs&logoColor=white">
   <img alt="Sem build" src="https://img.shields.io/badge/build-nenhum%20(m%C3%B3dulos%20ES)-2aa7a0">
-  <img alt="Vercel" src="https://img.shields.io/badge/deploy-Vercel-3d6b4f?logo=vercel&logoColor=white">
+  <a href="https://github.com/lucianoET/capi-rpg/actions/workflows/pages.yml"><img alt="Publicação" src="https://github.com/lucianoET/capi-rpg/actions/workflows/pages.yml/badge.svg"></a>
   <img alt="Licença: código MIT, conteúdo CC BY 4.0" src="https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20CC%20BY%204.0-8a6335">
 </p>
 
@@ -20,7 +20,7 @@
 
 O conteúdo não está num quiz separado: **a mecânica é o conteúdo**. No Cerrado a Capi precisa beber água porque o ar é seco, no Pantanal o terreno alaga e seca, na Mata Atlântica ela só atravessa a estrada pela passagem de fauna.
 
-👉 **Jogue em [capi-rpg.vercel.app](https://capi-rpg.vercel.app)** (computador, tablet ou celular deitado; sem cadastro, sem anúncios).
+👉 **Jogue em [lucianoet.github.io/capi-rpg](https://lucianoet.github.io/capi-rpg/)** (computador, tablet ou celular deitado; sem cadastro, sem anúncios).
 
 ## Os nove capítulos
 
@@ -62,6 +62,12 @@ python3 serve.py
 ```
 
 Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importmap` e módulos ES, que não carregam via `file://`.
+
+### Publicar
+
+Cada merge na `main` publica o jogo no GitHub Pages por [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Na primeira vez é preciso ligar em *Settings → Pages → Source: GitHub Actions*. O site fica numa subpasta (`/capi-rpg/`), então use sempre caminhos relativos nos arquivos, nunca começando com `/`.
+
+O endereço `capi-rpg.vercel.app`, impresso nos PDFs e no QR code, vem do mesmo código pela Vercel. O que não deve ser publicado fica em `.vercelignore`, que vale para os dois.
 
 ### Estrutura
 

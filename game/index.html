@@ -74,11 +74,13 @@
   body.toque .slot{width:50px;height:50px}
   body.toque #stats{left:calc(14px + env(safe-area-inset-left))}
   body.toque #quests{right:calc(14px + env(safe-area-inset-right))}
+  /* conversa aberta ou tela de início/vitória: tira o que ficaria por baixo do texto e dos botões */
+  body.toque.conversa #inv,body.parado #inv,body.parado #prompt,body.parado #nota,body.parado #toast,body.parado #tags,body.conversa .tq-tela{visibility:hidden}
   /* tela estreita: o inventário vira 2 fileiras para não ficar embaixo do polegar */
   @media (max-width:900px){
     body.toque #inv{display:grid;grid-template-columns:repeat(4,auto);gap:5px;padding:5px}
     body.toque .slot{width:42px;height:42px;font-size:19px}
-    body.toque #prompt{bottom:calc(116px + env(safe-area-inset-bottom))}
+    body.toque #prompt{bottom:calc(126px + env(safe-area-inset-bottom))}
   }
   /* telas baixas (celular deitado, tablet pequeno): painéis menores */
   @media (max-height:620px){
@@ -90,6 +92,8 @@
     #stats,#quests{transform:scale(.66)}
     #quests{width:220px}
     body.toque #prompt{font-size:16px;padding:9px 16px}
+    body.toque #nota{top:56px}
+    #toast{font-size:18px;top:52px;max-width:54vw;padding:8px 14px;border-radius:10px;background:rgba(35,22,10,.78)}
     #dialog{bottom:12px;padding:10px 14px}#dialog p{font-size:15px;margin-bottom:8px}
   }
   @media (max-width:520px){#stats,#quests{transform:scale(.6);transform-origin:top left}#quests{transform-origin:top right}#skills{display:none}}

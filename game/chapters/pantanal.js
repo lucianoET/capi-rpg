@@ -62,7 +62,7 @@ export function makeOnca(rnd) {
 let trees = [], fish = [], warnPir = 0;
 
 export default {
-  id: 'pantanal', num: 1, nome: 'Pantanal', lema: 'demo RPG',
+  id: 'pantanal', num: 1, nome: 'Pantanal', lema: 'o pulso das águas',
   seed: 1337, rndSeed: 12345, saveKey: 'capi-rpg-v2',
   sky: { day: '#9fd6ef', dusk: '#f4a76b', night: '#141c33', water: '#2a6f8a' },
   water: { base: 4.3, amp: .9, period: 180, color: 0x3a9ec4 },

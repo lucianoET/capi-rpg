@@ -22,6 +22,8 @@ body.toque #toque{display:block}
 #toque .base.dica{opacity:.55}
 #toque .base.dica::after{content:"arraste para andar";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;font-size:12px;white-space:nowrap;text-shadow:0 1px 3px #000;opacity:.9}
 #toque .pino{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,233,194,.85);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* celular deitado: o botão de tela cheia fica entre o painel e o joystick, sem encostar em nenhum */
+@media (max-height:430px){.tq-tela{top:182px}}
 #girar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:none;padding:18px 22px;border-radius:14px;background:rgba(35,22,10,.88);border:2px solid rgba(255,233,194,.4);color:#fff6e0;font:17px/1.4 Georgia,serif;text-align:center;max-width:78vw;pointer-events:auto}
 #girar b{display:block;font-size:40px;margin-bottom:6px}
 @media (orientation:portrait) and (max-width:620px){body.toque #girar{display:block}}
@@ -77,7 +79,7 @@ export function montarToque(op) {
   // joystick em repouso: mostra onde ele fica, como dica
   function repousa() {
     base.classList.add('dica');
-    base.style.left = `calc(${Math.max(90, innerWidth * .13)}px + env(safe-area-inset-left))`;
+    base.style.left = `calc(${Math.max(innerHeight <= 430 ? 135 : 90, innerWidth * .13)}px + env(safe-area-inset-left))`;
     base.style.top = (innerHeight - Math.max(130, innerHeight * .26)) + 'px';
     pino.style.transform = '';
   }

@@ -65,7 +65,21 @@ const CSS = `
 .dia .ficha .ver b{color:#1f6d86}
 .dia .ficha .amc{display:inline-block;background:#b33a1e;color:#fff;border-radius:4px;font-size:11px;padding:1px 7px;letter-spacing:.06em;margin-bottom:8px}
 .dia .vazio{color:#8a6335;font-style:italic;font-size:15px;line-height:1.5}
-@media (max-width:720px){.dia .corpo{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.dia .ficha{border-left:0;border-top:1.5px solid rgba(138,99,53,.35);max-height:45vh}}
+body.toque .dia .tecla{display:none}
+.dia .aba,.dia .card,.dia .x{touch-action:manipulation}
+@media (max-width:720px) and (min-height:501px){.dia .corpo{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.dia .ficha{border-left:0;border-top:1.5px solid rgba(138,99,53,.35);max-height:45vh}}
+/* dedo: abas e botão de fechar altos o bastante */
+@media (pointer:coarse){.dia .aba,.dia .x{min-height:44px}.dia .aba{padding:4px 14px}}
+/* celular deitado: capítulos numa linha só que desliza, para sobrar espaço para as fichas */
+@media (max-height:500px){
+  .dia .livro{height:96vh}
+  .dia header{padding:4px 12px;border-bottom:0}.dia h2{font-size:19px}
+  .dia .abas{flex-wrap:nowrap;overflow-x:auto;padding:2px 12px 6px;scrollbar-width:none;border-bottom:1.5px solid rgba(138,99,53,.35)}
+  .dia .abas::-webkit-scrollbar{display:none}.dia .aba{flex:none}
+  .dia .corpo{grid-template-columns:minmax(0,1fr) minmax(240px,44%)}
+  .dia .grade{padding:0 12px 12px}.dia .ficha{padding:10px 14px}
+  .dia .ficha .big{font-size:36px;float:right;margin-left:8px}.dia .ficha h4{font-size:19px;margin-top:0}
+}
 `;
 let cssOk = false;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -75,7 +89,7 @@ export function montarDiario(alvo, { aoFechar, capAberto = () => 99, podeFechar 
   if (!cssOk) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cssOk = true; }
   const el = document.createElement('div'); el.className = 'dia'; el.hidden = true;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Diário da Capi');
-  el.innerHTML = `<div class="livro"><header><h2>📖 Diário da Capi<small></small></h2>${podeFechar ? '<button class="x" type="button">Fechar (J)</button>' : ''}</header>
+  el.innerHTML = `<div class="livro"><header><h2>📖 Diário da Capi<small></small></h2>${podeFechar ? '<button class="x" type="button">Fechar<span class="tecla"> (J)</span></button>' : ''}</header>
     <div class="abas" role="toolbar" aria-label="Capítulos"></div><div class="corpo"><div class="grade"></div><div class="ficha" aria-live="polite"></div></div></div>`;
   alvo.appendChild(el);
   const $ = s => el.querySelector(s);
@@ -108,7 +122,7 @@ export function montarDiario(alvo, { aoFechar, capAberto = () => 99, podeFechar 
     const a = e.target.closest('.aba'); if (a && !a.disabled) { filtro = a.dataset.f; render(); return; }
     const c = e.target.closest('.card[data-id]'); if (c) { sel = c.dataset.id; render(); el.querySelector(`.card[data-id="${sel}"]`)?.focus(); }
   });
-  function abrir(cap, id) { if (cap) filtro = cap; if (id) sel = id; render(); el.hidden = false; (el.querySelector('.card[data-id]') || el.querySelector('.x'))?.focus(); }
+  function abrir(cap, id) { if (cap) filtro = cap; if (id) sel = id; render(); el.hidden = false; const a = el.querySelector('.aba[aria-pressed=true]'), p = $('.abas'); if (a) p.scrollLeft = a.offsetLeft - p.offsetLeft - 40; (el.querySelector('.card[data-id]') || el.querySelector('.x'))?.focus(); }
   function fechar() { if (el.hidden) return; el.hidden = true; aoFechar?.(); }
   return { abrir, fechar, aberto: () => !el.hidden, render };
 }

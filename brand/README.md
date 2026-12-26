@@ -20,7 +20,7 @@ A marca nasce do próprio jogo: a Capi é desenhada em **voxels**, com as mesmas
 | `promo/social-preview.png` | Imagem de compartilhamento (GitHub e Open Graph, 1280×640) |
 | `promo/banner.jpg` | Banner do README |
 | `promo/bioma-*.jpg` | Nove cards (1080×1350) para redes sociais ou mural da escola |
-| `promo/qr-capi-rpg.svg` | QR code para capi-rpg.vercel.app |
+| `promo/qr-capi-rpg.svg` | QR code para https://lucianoet.github.io/capi-rpg/ |
 | `screenshots/` | Capturas reais do jogo (gráficos no modo alto) |
 
 Os SVGs são gerados por `src/logo.py` (a Capi em grade de voxels fica em `src/capi_grid.py`): `python3 brand/src/logo.py brand/logo`. Para mudar a Capi, edite a grade em vez de mexer nos SVGs à mão.

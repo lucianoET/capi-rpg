@@ -25,9 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      # a mesma lista da Vercel deixa de fora as fotos sem licença e o material interno
+      # .publicar-ignore deixa de fora as fotos sem licença e o material interno
       - name: Separar o que vai ao ar
-        run: rsync -a --exclude-from=.vercelignore --exclude=.git --exclude=.github ./ _site/ --exclude=_site
+        run: rsync -a --exclude-from=.publicar-ignore --exclude=.git --exclude=.github --exclude=.publicar-ignore ./ _site/ --exclude=_site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

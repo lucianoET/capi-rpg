@@ -67,7 +67,7 @@ Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importm
 
 Cada merge na `main` publica o jogo no GitHub Pages por [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Na primeira vez é preciso ligar em *Settings → Pages → Source: GitHub Actions*. O site fica numa subpasta (`/capi-rpg/`), então use sempre caminhos relativos nos arquivos, nunca começando com `/`.
 
-O endereço `capi-rpg.vercel.app`, impresso nos PDFs e no QR code, vem do mesmo código pela Vercel. O que não deve ser publicado fica em `.vercelignore`, que vale para os dois.
+O que não deve ir ao ar fica em `.publicar-ignore`.
 
 ### Estrutura
 

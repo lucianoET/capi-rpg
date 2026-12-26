@@ -1,6 +1,4 @@
 # O que não vai para o site (usado por .github/workflows/pages.yml)
-# fotos de banco de imagens: só referência, sem licença para publicar
-reference/
 # ferramentas locais
 serve.py
 .claude/

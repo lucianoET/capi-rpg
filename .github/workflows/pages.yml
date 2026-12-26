@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      # .publicar-ignore deixa de fora as fotos sem licença e o material interno
+      # .publicar-ignore deixa de fora o material interno
       - name: Separar o que vai ao ar
         run: rsync -a --exclude-from=.publicar-ignore --exclude=.git --exclude=.github --exclude=.publicar-ignore ./ _site/ --exclude=_site
       - uses: actions/upload-pages-artifact@v4

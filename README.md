@@ -35,9 +35,11 @@ O conteúdo não está num quiz separado: **a mecânica é o conteúdo**. No Cer
 - 🗺️ **Mapa da jornada**: ficha de cada bioma (tamanho, onde fica, clima, bichos, plantas, águas, gente e cultura, quem come quem), palavras novas e um desafio de perguntas com explicação.
 - 📖 **Diário da Capi**: fichas que se desbloqueiam ao falar com um bicho, pegar um item ou ver um aviso.
 - 🌙 **Lendas da noite**: Minhocão, Tainá-Kan, Boto, Saci, Curupira, Boitatá, Sereia, Gralha-azul e Cobra Grande. Cada uma termina com “o que tem de verdade”.
-- 🎮 **Minigames** do Pantanal: Cheia e Vazante e Teia do Pantanal.
+- 🎮 **Minigames** do Pantanal: em *Cheia e Vazante* você guia os peixes até o canal antes que as poças sequem; em *Teia do Pantanal*, equilibra capim, capivara, onça e jacaré por seis estações.
+- 📱 **Funciona no toque**: joystick, câmera por arrasto e botões grandes no tablet e no celular deitado.
 
 <p align="center"><img src="brand/screenshots/mapa.jpg" width="49%"> <img src="brand/screenshots/litoral-bando.jpg" width="49%"></p>
+<p align="center"><img src="brand/screenshots/celular-jogo.jpg" alt="O jogo no celular, com joystick e botões de toque" width="49%"> <img src="brand/screenshots/celular-diario.jpg" alt="O Diário da Capi no celular" width="49%"></p>
 
 ## Para escolas
 
@@ -65,7 +67,7 @@ Abra http://localhost:8765. É preciso usar o servidor HTTP: o jogo usa `importm
 
 ### Publicar
 
-Cada merge na `main` publica o jogo no GitHub Pages por [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Na primeira vez é preciso ligar em *Settings → Pages → Source: GitHub Actions*. O site fica numa subpasta (`/capi-rpg/`), então use sempre caminhos relativos nos arquivos, nunca começando com `/`.
+Cada merge na `main` publica o jogo no GitHub Pages por [`.github/workflows/pages.yml`](.github/workflows/pages.yml). O site já está ligado (*Settings → Pages → Source: GitHub Actions*); só quem fizer um fork precisa ligar essa opção no próprio repositório. Ele fica numa subpasta (`/capi-rpg/`), então use sempre caminhos relativos nos arquivos, nunca começando com `/`.
 
 O que não deve ir ao ar fica em `.publicar-ignore`.
 
@@ -111,8 +113,10 @@ A jornada está completa. Novo capítulo: criar `game/chapters/<id>.js` seguindo
 - **Lendas**: à noite, um bicho de cada capítulo ganha o marcador 🌙 e conta uma lenda (Minhocão, Tainá-Kan, Boto, Saci, Curupira, Boitatá, Sereia, Gralha-azul, Cobra Grande). Toda lenda termina com "o que tem de verdade", ligando a história a um fato. Ouvir dá 40 XP.
 - Para revisar ou trocar texto, mexa só em `game/conteudo/`; o motor não precisa mudar.
 
+### Progresso salvo
 
-Progresso fica no `localStorage`: `capi-progresso` (capítulo liberado, nível e XP herdados), `capi-diario` (fichas encontradas) e um save por capítulo.
+Fica no `localStorage`: `capi-progresso` (capítulo liberado, nível e XP herdados), `capi-diario` (fichas encontradas) e um save por capítulo.
+
 ### Gráficos
 
 O capítulo descreve o mundo em blocos de 1 m, mas o motor desenha (e colide) em voxels de 1/3 de bloco: degraus de 1 bloco viram rampas de três degraus pequenos, e copas, troncos e pedras perdem as quinas. Longe da Capi o terreno volta a blocos inteiros, e o que está além da névoa não é desenhado.

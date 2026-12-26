@@ -28,7 +28,6 @@ A CC BY 4.0 libera os desenhos, mas não libera o uso do nome **CAPI** e do logo
 | O quê | Situação |
 |---|---|
 | `brand/fonts/` (Fredoka e Nunito) | SIL Open Font License 1.1, dos autores das fontes (`OFL-*.txt` na mesma pasta) |
-| `reference/moodboard/` | Fotos de bancos de imagens, de terceiros, **sem licença**. Só referência de trabalho: não podem ser usadas, copiadas nem publicadas |
 | three.js e Phaser | Bibliotecas MIT dos seus autores, carregadas por CDN. Não fazem parte deste repositório |
 | `../capi-assets` | Sprites, tilesets e músicas citados no README ficam fora do repositório e não são cobertos aqui |
 

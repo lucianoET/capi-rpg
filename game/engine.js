@@ -693,8 +693,9 @@ export function run(ch) {
     Q.push(`<div class="q main ${np === 3 ? 'done' : ''}">🐾 ${ch.pistas.titulo || 'Encontre pistas do bando'}: ${np}/3</div>`);
     for (const [st, t, prog] of ch.questLines(ctx)) if (st) Q.push(`<div class="q ${st === 2 ? 'done' : ''}">${t}${st === 1 ? ' — ' + prog : ''}</div>`);
     if (Object.values(S.q).every(v => !v)) Q.push('<div class="q" style="opacity:.7">Converse com os bichos (<b>!</b>)</div>');
-    const tidas = fichasTidas(); Q.push(`<div class="q dia-q">📖 Diário: ${[...tidas].filter(porId).length} fichas · <kbd>J</kbd></div>`);
+    const tidas = fichasTidas(); Q.push(`<div class="q dia-q">📖 Diário: ${[...tidas].filter(porId).length} ${tidas.size === 1 ? 'ficha' : 'fichas'} · <kbd>J</kbd></div>`);
     const qh = toque.texto(Q.join('')); if (qh !== qHtml) $('qlist').innerHTML = qHtml = qh; // só reescreve se mudou: senão o toque no diário se perde
+    document.body.classList.toggle('parado', !playing); document.body.classList.toggle('conversa', dialogOpen);
     toque.atualiza({ visivel: playing && !dialogOpen && !diario.aberto(), nadando: P.swim, chamado: has(4) || !!ch.onChamado });
   }
   function periodo() { const a = dayT; return a < .05 || a > .55 ? (a > .55 && a < .95 ? '🌙 noite' : '🌅 amanhecer') : a < .2 ? '☀ manhã' : a < .38 ? '☀ tarde' : '🌇 entardecer'; }
@@ -759,6 +760,45 @@ export function run(ch) {
   const maxGround = (x, z) => { const r = .3; return Math.max(groundAt(x - r, z - r), groundAt(x + r, z - r), groundAt(x - r, z + r), groundAt(x + r, z + r), ch.platformAt?.(x, z, ctx) ?? -99); };
   const canStand = (x, z) => maxGround(x, z) <= P.pos.y + .6;
   Object.assign(ctx, { canStand, maxGround, camera });
+  // até onde a câmera recua a partir de `o` sem entrar no terreno nem nas copas (passos de 0,4 m)
+  function recuoCamera(o, yaw) {
+    const cp = Math.cos(camPitch), ux = Math.sin(yaw) * cp, uy = Math.sin(camPitch), uz = Math.cos(yaw) * cp;
+    for (let t = .8; t < camDist; t += .4) {
+      const x = Math.floor(o.x + ux * t), y = Math.floor(o.y + uy * t), z = Math.floor(o.z + uz * t);
+      if (inMap(x, z) && (y <= H[x][z] || OCC.has(x + ',' + y + ',' + z))) return Math.max(1.5, t - .5);
+    }
+    return camDist;
+  }
+  // Começo do capítulo: empurrar o joystick (ou o W) para a frente precisa andar logo na primeira vez.
+  // vista(): de 0 a 10, quanto há de caminho sem parede nem água à frente e de espaço para a câmera atrás.
+  function vista(x, z, yaw) {
+    const y0 = maxGround(x, z); let y = y0, d = 0;
+    while (d < 5) {
+      const h = maxGround(x - Math.sin(yaw) * (d + .25), z - Math.cos(yaw) * (d + .25));
+      if (h > y + .6 || h < WL - .5) break;
+      y = h; d += .25;
+    }
+    return d + Math.min(recuoCamera({ x, y: y0 + 1, z }, yaw), 10) / 2;
+  }
+  const VISTAS = [0, 1, -1, 2, -2, 3, -3].map(i => i * Math.PI / 12); // até 45° para cada lado
+  // se o ponto de partida estiver espremido entre barranco e árvore, usa o lugar aberto mais próximo
+  function abrirPartida() {
+    const aberto = (x, z) => VISTAS.some(a => vista(x, z, a) >= 10), y0 = maxGround(SPAWN.x, SPAWN.z);
+    if (aberto(SPAWN.x, SPAWN.z)) return;
+    for (let r = 1; r <= 8; r++) for (let k = 0; k < 16; k++) {
+      const x = Math.floor(SPAWN.x + Math.cos(k * Math.PI / 8) * r) + .5, z = Math.floor(SPAWN.z + Math.sin(k * Math.PI / 8) * r) + .5, y = maxGround(x, z);
+      if (Math.abs(y - y0) > 2 || y < WL + .5 || !aberto(x, z)) continue;
+      const novo = !localStorage.getItem(KEY);
+      SPAWN.x = x; SPAWN.y = y; SPAWN.z = z;
+      if (novo) { P.pos.set(x, y, z); camT.copy(P.pos); }
+      return;
+    }
+  }
+  abrirPartida();
+  { // vira a câmera o mínimo possível para o lado mais livre
+    const yaw = VISTAS.reduce((m, a) => vista(P.pos.x, P.pos.z, a) > vista(P.pos.x, P.pos.z, m) ? a : m, 0);
+    if (yaw) { camYaw = yaw; P.yaw = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); }
+  }
   let warnPred = 0, squash = 0, chao = true;
 
   function update(dt) {
@@ -883,14 +923,10 @@ export function run(ch) {
     if (!moveAmt && !P.swim) capi.head.rotation.y = lerp(capi.head.rotation.y, Math.sin(tWorld * .6) * .35, dt * 2); else capi.head.rotation.y = lerp(capi.head.rotation.y, 0, Math.min(1, dt * 8));
     animCapis(tWorld, dt);
 
-    // câmera (raymarch 0.4 m contra terreno + copas)
+    // câmera
     camT.lerp(tmpV.set(P.pos.x, P.pos.y + 1, P.pos.z), Math.min(1, dt * 8));
     const cp = Math.cos(camPitch), ux = Math.sin(camYaw) * cp, uy = Math.sin(camPitch), uz = Math.cos(camYaw) * cp;
-    let cd = camDist;
-    for (let t = .8; t < camDist; t += .4) {
-      const x = Math.floor(camT.x + ux * t), y = Math.floor(camT.y + uy * t), z = Math.floor(camT.z + uz * t);
-      if (inMap(x, z) && (y <= H[x][z] || OCC.has(x + ',' + y + ',' + z))) { cd = Math.max(1.5, t - .5); break; }
-    }
+    const cd = recuoCamera(camT, camYaw);
     camCur = lerp(camCur, cd, Math.min(1, dt * (cd < camCur ? 20 : 4)));
     camera.position.set(camT.x + ux * camCur, camT.y + uy * camCur, camT.z + uz * camCur);
     const cg = groundAt(camera.position.x, camera.position.z); if (cg < 50 && camera.position.y < cg + .5) camera.position.y = cg + .5;

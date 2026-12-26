@@ -35,6 +35,12 @@
   a.main{border-color:#2e8ba8;background:rgba(46,139,168,.18)}
   a.main:hover{border-color:#3db3d8}
   .legacy{opacity:.8}
+  /* celular deitado: logo ao lado, para o botão Jogar aparecer sem rolar */
+  @media (max-height:500px) and (min-width:560px){
+    main{padding:20px;max-width:860px;display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:28px}
+    main>*{grid-column:2}h1{grid-column:1;grid-row:1/4;align-self:center}h1 img{width:100%}
+    .sub{margin:0 0 12px;font-size:16px}
+  }
 </style>
 </head>
 <body>

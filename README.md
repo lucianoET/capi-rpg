@@ -86,7 +86,6 @@ O que não deve ir ao ar fica em `.publicar-ignore`.
 | `prototypes/` | Protótipos 2D antigos (Phaser), só para consulta |
 | `brand/` | Marca: logos, ícones, fontes, screenshots e peças de divulgação (ver `brand/README.md`) |
 | `docs/` | PDFs: manual do jogador, guia do professor e folheto |
-| `reference/moodboard/` | Fotos de referência de bancos de imagens. **Não usar no jogo**: não têm licença |
 
 Os sprites, tilesets e músicas ficam em `../capi-assets` (145 MB), fora deste repositório.
 
@@ -132,4 +131,4 @@ Logo, ícones, paleta e tipografia: [`brand/README.md`](brand/README.md).
 - **Código** (`.js`, `.html`, `.css`, `.py`): [MIT](LICENSE).
 - **Conteúdo** (textos, diálogos, fichas, lendas recontadas, perguntas, arte, logo, peças de divulgação e PDFs): [Creative Commons Atribuição 4.0 (CC BY 4.0)](LICENSES/CC-BY-4.0.txt). Pode usar em aula, imprimir, adaptar e traduzir, dando o crédito.
 
-Como dar o crédito, o uso do nome e do logo, e o que fica de fora (fontes OFL, fotos de referência de terceiros) estão em [`LICENSE-CONTEUDO.md`](LICENSE-CONTEUDO.md).
+Como dar o crédito, o uso do nome e do logo, e o que fica de fora (fontes OFL) estão em [`LICENSE-CONTEUDO.md`](LICENSE-CONTEUDO.md).

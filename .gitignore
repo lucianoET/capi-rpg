@@ -2,3 +2,5 @@
 .graph-indexer/
 .playwright-mcp/
 .env*
+# fotos de referência sem licença: só no computador de quem usa
+reference/

@@ -42,4 +42,4 @@ As duas estão em `fonts/`, com licença SIL Open Font License (arquivos `OFL-*.
 - Deixe uma margem livre de pelo menos a altura de uma letra do letreiro em volta do logo.
 - Em fundo escuro, use as versões `-escuro`.
 - Em tamanhos abaixo de 48 px, use só o ícone.
-- As fotos em `reference/moodboard/` não têm licença: nunca entram em peças de divulgação.
+- Não use fotos de bancos de imagens sem licença em peças de divulgação nem no repositório.
